@@ -1,0 +1,14 @@
+{
+  "topics": [
+    {
+      "name": "rebase & history",
+      "slug": "rebase-history",
+      "when": "a fix vanished after rebase, history rewritten, old code came back"
+    },
+    {
+      "name": "hooks & CI",
+      "slug": "hooks-ci",
+      "when": "passes locally but CI fails, git hooks did not run"
+    }
+  ]
+}

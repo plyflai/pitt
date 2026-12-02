@@ -1,0 +1,6 @@
+{
+  "topics": [
+    { "name": "devices & UI automation", "slug": "device", "when": "real-device runs fail, UI automation times out or asks for the passcode, certificate not trusted, developer mode" }
+  ],
+  "created": "2026-12-02"
+}

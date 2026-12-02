@@ -1,0 +1,12 @@
+{
+  "name": "pitt-kit",
+  "version": "0.1.0",
+  "description": "Portable pitfall & domain-experience pool for coding agents (Claude Code, Codex, Qoder, any Agent Skills host). Markdown + git, zero dependencies.",
+  "type": "module",
+  "bin": { "pitt": "bin/pitt.mjs" },
+  "files": ["bin", "core", "templates", "adapters", "examples", "README.md", "README.zh-CN.md", "LICENSE"],
+  "engines": { "node": ">=18" },
+  "scripts": { "test": "node --test test/*.test.mjs" },
+  "keywords": ["agent-skills", "claude-code", "codex", "memory", "pitfalls", "experience"],
+  "license": "MIT"
+}

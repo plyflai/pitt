@@ -1,0 +1,222 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+
+const BIN = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'bin', 'pitt.mjs');
+
+function sandbox() {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'pitt-test-'));
+  const home = path.join(root, 'home');
+  fs.mkdirSync(path.join(home, '.claude'), { recursive: true });
+  fs.mkdirSync(path.join(home, '.codex'), { recursive: true });
+  fs.writeFileSync(path.join(home, '.claude', 'CLAUDE.md'), 'existing rules\n');
+  fs.writeFileSync(path.join(home, '.codex', 'hooks.json'), JSON.stringify({ hooks: { UserPromptSubmit: [{ hooks: [{ type: 'command', command: 'other-tool', timeout: 10 }] }] } }));
+  const env = { ...process.env, PITT_HOST_HOME: home, PITT_HOME: path.join(home, '.pitt') };
+  delete env.DSH_HOME; // never touch a real harness home from tests
+  const run = (...args) => execFileSync('node', [BIN, ...args], { env }).toString();
+  const hook = (input) => spawnSync('node', [BIN, 'hook'], { env, input: JSON.stringify(input) }).stdout.toString();
+  return { home, run, hook, pitt: env.PITT_HOME };
+}
+
+test('init → new → add → catalog → seen promotes → link/unlink', () => {
+  const s = sandbox();
+  s.run('init', '--lang', 'zh');
+  assert.ok(fs.existsSync(path.join(s.pitt, '.git')));
+  assert.ok(fs.existsSync(path.join(s.pitt, 'runtime', 'core', 'pitt', 'SKILL.md')));
+
+  s.run('new', 'demo-skin', '--desc', 'Demo IME skin work', '--topics', '布局,字体');
+  const skill = path.join(s.pitt, 'domains', 'pitt-demo-skin', 'SKILL.md');
+  assert.match(fs.readFileSync(skill, 'utf8'), /name: pitt-demo-skin/);
+
+  const o = s.run('add', 'demo-skin', '--topic', '布局', '--id', 'img-nine-slice', '--line', 'iOS 按键背景图拉伸变形: 边角发糊', '--said', '边上糊了', '--source', 'claude:abc');
+  assert.match(o, /📝 PITT 记录 · 新线索 \[img-nine-slice\]/);
+  // SKILL.md is a router only: no pit lines, one row per topic pointing at topics/*.md
+  const router = fs.readFileSync(skill, 'utf8');
+  assert.doesNotMatch(router, /\[img-nine-slice\]/);
+  assert.match(router, /\| 布局 \|  \| `topics\/t-[0-9a-f]{6}\.md` · 1 条 \|/);
+  assert.doesNotMatch(router, /🧾 PITT 命中/);
+  const topicFile = (name) => path.join(path.dirname(skill), fs.readFileSync(skill, 'utf8').match(new RegExp(`\\| ${name} \\|[^|]*\\| \`([^\`]+)\``))[1]);
+  let cat = fs.readFileSync(topicFile('布局'), 'utf8');
+  assert.match(cat, /^# 布局\n/);
+  assert.match(cat, /- \[img-nine-slice\] iOS 按键背景图拉伸变形: 边角发糊 · 线索 · 推测/);
+  assert.match(cat, /## 回执[\s\S]*🕳️ PITT 查找[\s\S]*🧾 PITT 命中/);
+  assert.match(fs.readFileSync(topicFile('字体'), 'utf8'), /（还没有记录）/);
+
+  const pit = fs.readFileSync(path.join(s.pitt, 'domains', 'pitt-demo-skin', 'pits', 'img-nine-slice.md'), 'utf8');
+  assert.match(pit, /line: "iOS 按键背景图拉伸变形: 边角发糊"/);
+
+  const p = s.run('seen', 'demo-skin', 'img-nine-slice', '--said', '九宫格又失效', '--source', 'codex:def');
+  assert.match(p, /⬆️ PITT 晋升 · \[img-nine-slice\] 线索 → 规则（第 2 次）/);
+  cat = fs.readFileSync(topicFile('布局'), 'utf8');
+  assert.match(cat, /· 规则 · 推测 · ×2/);
+  assert.match(fs.readFileSync(skill, 'utf8'), /· 1 条 · 1 条规则 \|/);
+
+  s.run('add', 'demo-skin', '--topic', '字体', '--id', 'font-pt', '--line', 'iOS 字号比设计稿大三倍', '--evidence', 'device');
+  assert.match(fs.readFileSync(topicFile('字体'), 'utf8'), /\[font-pt\] iOS 字号比设计稿大三倍 · 规则 · 真机/);
+
+  s.run('mechanize', 'demo-skin', 'font-pt', '--where', 'lint.py:font-size');
+  assert.match(fs.readFileSync(topicFile('字体'), 'utf8'), /\[font-pt\] .* · 已固化 → lint.py:font-size/);
+
+  s.run('link');
+  const claudeSkills = path.join(s.home, '.claude', 'skills');
+  assert.ok(fs.lstatSync(path.join(claudeSkills, 'pitt')).isSymbolicLink());
+  assert.ok(fs.lstatSync(path.join(claudeSkills, 'pitt-demo-skin')).isSymbolicLink());
+  const rules = fs.readFileSync(path.join(s.home, '.claude', 'CLAUDE.md'), 'utf8');
+  assert.match(rules, /^existing rules/);
+  assert.match(rules, /<!-- pitt:begin -->[\s\S]*pitt-demo-skin[\s\S]*<!-- pitt:end -->/);
+  const codexHooks = JSON.parse(fs.readFileSync(path.join(s.home, '.codex', 'hooks.json'), 'utf8'));
+  const cmds = codexHooks.hooks.UserPromptSubmit.flatMap((g) => g.hooks.map((h) => h.command));
+  assert.ok(cmds.includes('other-tool'));
+  assert.ok(cmds.some((c) => c.includes('pitt.mjs" hook')));
+  s.run('link'); // idempotent
+  const again = JSON.parse(fs.readFileSync(path.join(s.home, '.codex', 'hooks.json'), 'utf8'));
+  assert.equal(again.hooks.UserPromptSubmit.flatMap((g) => g.hooks).length, 2);
+  assert.equal((fs.readFileSync(path.join(s.home, '.claude', 'CLAUDE.md'), 'utf8').match(/pitt:begin/g) || []).length, 1);
+
+  // new domain after link is auto-linked
+  s.run('new', 'other', '--desc', 'Other');
+  assert.ok(fs.existsSync(path.join(claudeSkills, 'pitt-other')));
+
+  s.run('unlink');
+  assert.ok(!fs.existsSync(path.join(claudeSkills, 'pitt')));
+  assert.equal(fs.readFileSync(path.join(s.home, '.claude', 'CLAUDE.md'), 'utf8').trim(), 'existing rules');
+  const after = JSON.parse(fs.readFileSync(path.join(s.home, '.codex', 'hooks.json'), 'utf8'));
+  assert.deepEqual(after.hooks.UserPromptSubmit.flatMap((g) => g.hooks.map((h) => h.command)), ['other-tool']);
+
+  const log = execFileSync('git', ['log', '--oneline'], { cwd: s.pitt }).toString();
+  assert.match(log, /seen img-nine-slice/);
+});
+
+test('hook: nudges only on repetition signals, fail-open on garbage', () => {
+  const s = sandbox();
+  s.run('init', '--lang', 'zh'); s.run('new', 'x', '--desc', 'X');
+  assert.equal(s.hook({ hook_event_name: 'UserPromptSubmit', prompt: '帮我做一个新皮肤' }), '');
+  const o = JSON.parse(s.hook({ hook_event_name: 'UserPromptSubmit', prompt: '横屏又错位了，我说过了' }));
+  assert.equal(o.hookSpecificOutput.hookEventName, 'UserPromptSubmit');
+  assert.match(o.hookSpecificOutput.additionalContext, /PITT/);
+  assert.match(s.hook({ prompt: 'the build is still broken, same issue as last time' }), /PITT/);
+  assert.equal(s.hook({ prompt: 'Another Claude session sent a message:\n<agent-message from="x">上次又失败了</agent-message>' }), '');
+  assert.equal(s.hook({ prompt: '请看这段日志：' + 'x'.repeat(500) + ' 又失败了' }), '');
+  // bare 又 as "in turn" is not a repetition signal
+  assert.equal(s.hook({ prompt: '有横向有纵向。纵向可能又是新的横向，延伸出更纵的纵向' }), '');
+  assert.match(s.hook({ prompt: 'author.txt 又写成带 BOM 的了' }), /PITT/);
+  assert.match(s.hook({ prompt: '又是这个问题' }), /PITT/);
+  const bad = spawnSync('node', [BIN, 'hook'], { env: { ...process.env, PITT_HOME: s.pitt }, input: 'not json' });
+  assert.equal(bad.status, 0); assert.equal(bad.stdout.toString(), '');
+});
+
+test('router: topic objects with slug/when, stale topic files removed', () => {
+  const s = sandbox();
+  s.run('init', '--lang', 'zh'); s.run('new', 'big', '--desc', 'Big');
+  const dp = path.join(s.pitt, 'domains', 'pitt-big');
+  fs.writeFileSync(path.join(dp, 'pitt.json'), JSON.stringify({ topics: [{ name: '布局', slug: 'layout', when: '尺寸、九宫格 | 横屏' }, 'font'] }));
+  for (let i = 0; i < 130; i++) {
+    const topic = i < 100 ? '布局' : 'font';
+    fs.writeFileSync(path.join(dp, 'pits', `p${i}.md`), `---\nid: p${i}\ntopic: ${topic}\nline: case ${i}\nseen: 1\nevidence: lab\n---\nbody\n`);
+  }
+  fs.mkdirSync(path.join(dp, 'topics'), { recursive: true });
+  fs.writeFileSync(path.join(dp, 'topics', 'stale.md'), 'old');
+  s.run('reindex', 'big');
+  const router = fs.readFileSync(path.join(dp, 'SKILL.md'), 'utf8');
+  assert.match(router, /\| 布局 \| 尺寸、九宫格 \/ 横屏 \| `topics\/layout.md` · 100 条 \|/);
+  assert.match(router, /\| font \|  \| `topics\/font.md` · 30 条 \|/);
+  assert.ok(router.split('\n').length < 40);
+  assert.ok(fs.readFileSync(path.join(dp, 'topics', 'layout.md'), 'utf8').includes('[p5] case 5'));
+  assert.ok(!fs.existsSync(path.join(dp, 'topics', 'stale.md')));
+  // add into an object topic must not create a duplicate topic
+  s.run('add', 'big', '--topic', '布局', '--id', 'new-one', '--line', 'a brand new layout case');
+  const meta = JSON.parse(fs.readFileSync(path.join(dp, 'pitt.json'), 'utf8'));
+  assert.equal(meta.topics.length, 2);
+  assert.equal(fs.readdirSync(path.join(dp, 'topics')).length, 2);
+  assert.match(fs.readFileSync(path.join(dp, 'SKILL.md'), 'utf8'), /`topics\/layout.md` · 101 条/);
+});
+
+test('dsh host: skills, entry rule, hook bridge mount; idempotent; unlink restores', () => {
+  const s = sandbox();
+  const dsh = path.join(s.home, 'dsh-home');
+  fs.mkdirSync(dsh, { recursive: true });
+  const patch = '- insert:\n  - id: other-plugin\n    name: /x/other.mjs\n';
+  fs.writeFileSync(path.join(dsh, 'cordis.patch.yml'), patch);
+  fs.writeFileSync(path.join(dsh, 'AGENTS.md'), '# local rules\n');
+  s.run('init', '--lang', 'zh');
+  s.run('new', 'demo', '--desc', 'Demo domain');
+  s.run('link', '--host', 'dsh', '--dsh-home', dsh);
+  s.run('link', '--host', 'dsh'); // remembered home, second run must not duplicate
+  assert.ok(fs.lstatSync(path.join(dsh, 'skills', 'pitt')).isSymbolicLink());
+  assert.ok(fs.lstatSync(path.join(dsh, 'skills', 'pitt-demo')).isSymbolicLink());
+  assert.match(fs.readFileSync(path.join(dsh, 'AGENTS.md'), 'utf8'), /# local rules[\s\S]*<!-- pitt:begin -->/);
+  const yml = fs.readFileSync(path.join(dsh, 'cordis.patch.yml'), 'utf8');
+  assert.ok(yml.startsWith(patch));
+  assert.equal(yml.match(/# pitt:begin/g).length, 1);
+  assert.match(yml, /name: '@deepseek-ai\/dsh-hooks-claude-code'/);
+  const hooksFile = JSON.parse(yml.match(/configPath: (".*")/)[1]);
+  assert.ok(hooksFile.startsWith(s.pitt));
+  assert.match(fs.readFileSync(hooksFile, 'utf8'), /pitt\.mjs\\" hook/);
+  assert.ok(fs.readFileSync(path.join(s.pitt, '.gitignore'), 'utf8').includes('hosts/'));
+  s.run('unlink', '--host', 'dsh');
+  assert.equal(fs.readFileSync(path.join(dsh, 'cordis.patch.yml'), 'utf8'), patch);
+  assert.equal(fs.readFileSync(path.join(dsh, 'AGENTS.md'), 'utf8').trim(), '# local rules');
+  assert.ok(!fs.existsSync(path.join(dsh, 'skills', 'pitt')));
+});
+
+test('domain graph: uses → upstream table, seen --from suggests lift, lift moves + redirects', () => {
+  const s = sandbox();
+  s.run('init', '--lang', 'zh');
+  const D = (d) => path.join(s.pitt, 'domains', `pitt-${d}`);
+  const json = (d) => JSON.parse(fs.readFileSync(path.join(D(d), 'pitt.json'), 'utf8'));
+  s.run('new', 'ios', '--desc', 'iOS app development. Xcode, signing, devices', '--topics', '真机');
+  s.run('new', 'ios-keyboard', '--desc', 'iOS keyboard extensions. memory, full access', '--uses', 'ios');
+  s.run('new', 'skin', '--desc', 'IME skins', '--uses', 'ios-keyboard', '--topics', '环境');
+  s.run('new', 'other-ime', '--desc', 'Another IME', '--uses', 'ios-keyboard');
+  s.run('new', 'notes', '--desc', 'Notes app');
+
+  // router lists upstream two levels deep, with relative paths
+  const router = fs.readFileSync(path.join(D('skin'), 'SKILL.md'), 'utf8');
+  assert.match(router, /## 上游经验/);
+  assert.match(router, /\| pitt-ios-keyboard \| iOS keyboard extensions \| `\.\.\/pitt-ios-keyboard\/SKILL\.md` \|/);
+  assert.match(router, /\| pitt-ios （经 pitt-ios-keyboard） \| iOS app development \|/);
+  assert.doesNotMatch(fs.readFileSync(path.join(D('notes'), 'SKILL.md'), 'utf8'), /上游经验/);
+  assert.match(s.run('uses', 'skin'), /pitt-skin → pitt-ios-keyboard, pitt-ios \(via pitt-ios-keyboard\)/);
+
+  s.run('add', 'skin', '--topic', '环境', '--id', 'kb-77mb', '--line', 'keyboard crashes after typing a long sentence');
+  // hit from a sibling that shares an upstream → suggest that upstream
+  let o = s.run('seen', 'skin', 'kb-77mb', '--from', 'other-ime');
+  assert.match(o, /⬆️ PITT 晋升/);
+  assert.match(o, /⤴️ 可上提 · \[kb-77mb\] 记在 pitt-skin，这次在 pitt-other-ime 遇到 → 共同上游 pitt-ios-keyboard/);
+  // hit from an unrelated domain → no common upstream
+  o = s.run('seen', 'skin', 'kb-77mb', '--from', 'notes');
+  assert.match(o, /还没有共同上游/);
+  // hit from the same domain → no hint
+  assert.doesNotMatch(s.run('seen', 'skin', 'kb-77mb', '--from', 'skin'), /⤴️/);
+
+  o = s.run('lift', 'skin', 'kb-77mb', '--to', 'ios-keyboard', '--topic', '内存与限制');
+  assert.match(o, /⤴️ PITT 上提 · \[kb-77mb\] pitt-skin → pitt-ios-keyboard/);
+  assert.ok(!fs.existsSync(path.join(D('skin'), 'pits', 'kb-77mb.md')));
+  const moved = fs.readFileSync(path.join(D('ios-keyboard'), 'pits', 'kb-77mb.md'), 'utf8');
+  assert.match(moved, /topic: 内存与限制/);
+  assert.match(moved, /lifted_from:\n  - skin/);
+  assert.equal(json('skin').moved['kb-77mb'], 'ios-keyboard');
+  assert.deepEqual(json('skin').uses, ['ios-keyboard']); // already upstream: not duplicated
+  assert.match(fs.readFileSync(path.join(D('ios-keyboard'), 'topics', fs.readdirSync(path.join(D('ios-keyboard'), 'topics'))[0]), 'utf8'), /\[kb-77mb\]/);
+  // old id still resolves through the redirect; from a domain that now builds on it → no hint
+  o = s.run('seen', 'skin', 'kb-77mb', '--from', 'skin');
+  assert.match(o, /seen=5/);
+  assert.doesNotMatch(o, /⤴️/);
+
+  // lift into a new platform domain with --also wires both domains to it
+  s.run('add', 'notes', '--topic', '真机', '--id', 'xcuitest-timeout', '--line', 'UI automation on a real iPhone times out');
+  s.run('lift', 'notes', 'xcuitest-timeout', '--to', 'ios', '--also', 'skin');
+  assert.deepEqual(json('notes').uses, ['ios']);
+  assert.deepEqual(json('skin').uses, ['ios-keyboard']); // reaches ios through ios-keyboard already
+
+  // cycles are reported by uses and doctor
+  assert.match(s.run('uses', 'ios', 'skin'), /cycle: pitt-ios → pitt-skin → pitt-ios-keyboard → pitt-ios/);
+  const doc = spawnSync('node', [BIN, 'doctor'], { env: { ...process.env, PITT_HOST_HOME: s.home, PITT_HOME: s.pitt } }).stdout.toString();
+  assert.match(doc, /❌ pitt-ios: upstream cycle/);
+  s.run('uses', 'ios', ''); // clear
+  assert.equal(json('ios').uses, undefined);
+});
