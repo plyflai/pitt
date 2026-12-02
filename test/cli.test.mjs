@@ -277,3 +277,44 @@ test('reindex drops the legacy per-domain trigger sentence from descriptions', (
   s.run('reindex', 'old');
   assert.match(fs.readFileSync(f, 'utf8'), /^description: Old domain$/m);
 });
+
+test('adopt: promotion prints the scope check; approved rules land in a tagged block; declined is remembered', () => {
+  const s = sandbox();
+  s.run('init', '--lang', 'en');
+  s.run('new', 'box', '--desc', 'Box', '--topics', 'env');
+  s.run('link', '--host', 'claude,codex', '--no-hooks');
+  s.run('add', 'box', '--topic', 'env', '--id', 'nice-heavy-jobs', '--line', 'local proxy stalls while a heavy build runs');
+  const o = s.run('seen', 'box', 'nice-heavy-jobs');
+  assert.match(o, /⬆️ PITT promoted/);
+  assert.match(o, /🧭 Scope check · \[nice-heavy-jobs\].*pitt adopt box nice-heavy-jobs/);
+
+  const proj = path.join(s.home, 'repo', 'AGENTS.md');
+  fs.mkdirSync(path.dirname(proj), { recursive: true });
+  fs.writeFileSync(proj, '# Repo\n');
+  s.run('adopt', 'box', 'nice-heavy-jobs', '--to', proj, '--rule', 'Run heavy jobs under nice -n 15');
+  s.run('adopt', 'box', 'nice-heavy-jobs', '--to', proj, '--rule', 'Run heavy jobs under nice -n 15, workers ≤ cores−4');
+  const pt = fs.readFileSync(proj, 'utf8');
+  assert.match(pt, /^# Repo/);
+  assert.equal(pt.match(/\(pitt-box\/nice-heavy-jobs\)/g).length, 1, 'same pit replaces its line');
+  assert.match(pt, /- Run heavy jobs under nice -n 15, workers ≤ cores−4 \(pitt-box\/nice-heavy-jobs\)/);
+  // project adoption keeps the pit live for other repos
+  assert.match(fs.readFileSync(path.join(s.pitt, 'domains', 'pitt-box', 'pits', 'nice-heavy-jobs.md'), 'utf8'), /status: rule/);
+
+  const out = s.run('adopt', 'box', 'nice-heavy-jobs', '--to', 'hosts', '--rule', 'Run heavy jobs under nice -n 15');
+  assert.match(out, /📌 PITT rule written/);
+  for (const f of [path.join(s.home, '.claude', 'CLAUDE.md'), path.join(s.home, '.codex', 'AGENTS.md')]) {
+    const t = fs.readFileSync(f, 'utf8');
+    assert.match(t, /<!-- pitt:rules:begin -->[\s\S]*nice -n 15 \(pitt-box\/nice-heavy-jobs\)[\s\S]*<!-- pitt:rules:end -->/);
+    assert.match(t, /<!-- pitt:begin -->/, 'entry block untouched');
+  }
+  assert.match(fs.readFileSync(path.join(s.pitt, 'domains', 'pitt-box', 'topics', 'env.md'), 'utf8'), /mechanized → AGENTS\.md \(hosts\)/);
+  // relinking must not wipe adopted rules
+  s.run('link', '--host', 'claude', '--no-hooks');
+  assert.match(fs.readFileSync(path.join(s.home, '.claude', 'CLAUDE.md'), 'utf8'), /pitt-box\/nice-heavy-jobs/);
+
+  s.run('add', 'box', '--topic', 'env', '--id', 'narrow-one', '--line', 'one screen flickers');
+  s.run('adopt', 'box', 'narrow-one', '--declined');
+  const o2 = s.run('seen', 'box', 'narrow-one');
+  assert.match(o2, /⬆️/);
+  assert.doesNotMatch(o2, /🧭/, 'declined pits are not offered again');
+});

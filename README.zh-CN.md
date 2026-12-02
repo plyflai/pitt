@@ -103,6 +103,7 @@ pitt reindex && pitt link
 | 同一个坑又出现 | `pitt seen` → 第二次时 `⬆️ 线索 → 规则` |
 | 坑在一个不以它为上游的领域里被遇到 | `⤴️ 可上提` → `pitt lift` 把它往上搬 |
 | 修法已经写进引擎、lint 或测试 | `pitt mechanize` → 目录里只留一行指针 |
+| 一条已证实的坑对整个项目、或所有项目的每个任务都成立 | 先用 `🧭` 问你；你同意后，`pitt adopt` 把一句话写进项目或宿主的 `AGENTS.md` |
 
 想自己记，直接说就行：“把这个记进 PITT”，或者像平时一样纠正它。`pitt link` 之前就开着的对话不会自己去查，提醒它一次：“先用 pitt-ios 查一下，之后按 PITT 协议走”。
 
@@ -171,6 +172,8 @@ pitt add <domain> --topic T --line "场景 + 症状" [--id] [--evidence guess|la
 pitt seen <domain> <id> [--from <当前领域>] [--said] [--source] [--evidence]
 pitt lift <domain> <id> --to <上游> [--topic T] [--also <domain>]
 pitt mechanize <domain> <id> --where "lint.py:rule"
+pitt adopt <domain> <id> --to project|hosts --rule "..."   只在你同意后
+pitt adopt <domain> <id> --declined                        以后不再问这条
 pitt archive <domain> <id> --why "..."
 pitt reindex [domain] · pitt status · pitt doctor
 pitt harvest [dir...]                   列出可迁移的旧笔记（.autodev、CLAUDE.md、memory …）

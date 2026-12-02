@@ -110,6 +110,10 @@ const L = {
     updated: (id, n, st) => `🧾 PITT 更新 · [${id}] seen=${n} · ${st}`,
     mechanizedMsg: (id, w) => `🔒 PITT 固化 · [${id}] → ${w}`,
     archivedMsg: (id) => `🗄️ PITT 归档 · [${id}]`,
+    adoptHint: (d, id) => `🧭 宏观判断 · [${id}]：只有它对整个项目、或你所有项目的每个任务都成立，并能写成一句常驻规则时，才问用户要不要写进项目或宿主的 AGENTS.md（pitt adopt ${d} ${id} --to project|hosts --rule "…"）。标准见 ${path.join(hubDir(), 'protocol.md')} 第 4 节；不够宏观就忽略这条提示。`,
+    adopted: (id, files) => `📌 PITT 写入规则 · [${id}] → ${files.join('、')}`,
+    adoptDeclined: (id) => `🧭 PITT 不升规则 · [${id}]（用户不要，以后不再问）`,
+    rulesHead: '## PITT 常驻规则\n\n用户确认过、足够泛用的经验，从 PITT 升上来的。每行末尾是出处。',
     receipt: '## 回执（行动前输出）\n\n多行输出，不要压成一行：\n\n```\n🕳️ PITT 查找 · pitt-<领域> › <主题>\n- 原因: 开工 / 转主题 / 卡住 / 交付前 / 用户说"又"\n- 也查了: pitt-<上游> › <主题>（有上游且问题落在平台/工具链层时）\n\n🧾 PITT 命中\n- [<id>] <目录行> → 本次: <这次怎么用>\n- 证据: <真机|实验室|推测> · <坑文件 applies 字段原文> · 见过 <seen> 次\n```\n\n没有合适的行：`🕳️ PITT 未命中 · pitt-<领域> › <主题>` + `- 已看: <主题>`。被纠正 / 修好 / 验收通过时用 `pitt add`（记在当前领域）或 `pitt seen <坑所在领域> <id> --from <当前领域>` 记录并输出 `📝 PITT 记录`；命令提示 `⤴️ 可上提` 时照做。',
     upHead: '## 上游经验\n\n本领域建立在下面这些领域之上。问题落在平台、工具链、设备这一层时，也用同样的方法查它们的路由；上下冲突时本领域说了算。\n',
     upTableHead: '| 领域 | 管什么 | 路由 |\n| --- | --- | --- |',
@@ -127,7 +131,7 @@ const L = {
     ].join('\n'),
     nudge: '🕳️ PITT 提醒：用户在提示这是重复或历史问题。先打开 `pitt` skill，从领域表找到相关领域查一遍并输出查找回执，再动手。',
     hubDesc: 'PITT 经验池：编程 Agent 共用的踩坑与垂类经验（坑、关键路径、领域事实），按领域组织。在下列领域开工、转主题、卡住（同一问题第二次失败，或用户说"又/还是/我说过了/again"）、交付前、被纠正或修好时使用。领域：',
-    hubBody: (n, protocol) => `# PITT 经验池\n\n垂类与项目经验：模型自己推不出来的坑、关键路径、领域事实。这里只是入口，下面每个领域是一个文件夹。\n\n## 怎么查\n\n1. 从领域表挑对口的领域（跨领域就挑几个；没有对口的垂直领域时，挑最贴近的平台领域），打开它的路由。\n2. 路由 → \`topics/*.md\` 目录 → 只打开挑中的 \`pits/<id>.md\`。问题落在平台、工具链、设备层时，也查路由末尾「上游经验」里的领域。\n3. 行动前按主题目录末尾的格式输出回执。\n\n要记录、晋升、上提时，先读 \`${protocol}\`。\n\n## 领域（共 ${n} 个）\n`,
+    hubBody: (n, protocol) => `# PITT 经验池\n\n垂类与项目经验：模型自己推不出来的坑、关键路径、领域事实。这里只是入口，下面每个领域是一个文件夹。\n\n## 怎么查\n\n1. 从领域表挑对口的领域（跨领域就挑几个；没有对口的垂直领域时，挑最贴近的平台领域），打开它的路由。\n2. 路由 → \`topics/*.md\` 目录 → 只打开挑中的 \`pits/<id>.md\`。问题落在平台、工具链、设备层时，也查路由末尾「上游经验」里的领域。\n3. 行动前按主题目录末尾的格式输出回执。\n\n要记录、晋升、上提，或判断能不能升成常驻规则时，先读 \`${protocol}\`。\n\n## 领域（共 ${n} 个）\n`,
     hubHead: '| 领域 | 管什么 | 路由 | 上游 |\n| --- | --- | --- | --- |',
     hubGroupHead: '| 分组 | 包含 | 领域表 |\n| --- | --- | --- |',
     hubGroupHelp: '先挑分组，打开它的领域表，再挑领域。',
@@ -144,6 +148,10 @@ const L = {
     updated: (id, n, st) => `🧾 PITT updated · [${id}] seen=${n} · ${st}`,
     mechanizedMsg: (id, w) => `🔒 PITT mechanized · [${id}] → ${w}`,
     archivedMsg: (id) => `🗄️ PITT archived · [${id}]`,
+    adoptHint: (d, id) => `🧭 Scope check · [${id}]: only if it holds for every task in the whole project, or in all of the user's projects, and fits one standing sentence, ask the user whether to write it into the project's or the hosts' AGENTS.md (pitt adopt ${d} ${id} --to project|hosts --rule "…"). Criteria: ${path.join(hubDir(), 'protocol.md')} §4. Otherwise ignore this hint.`,
+    adopted: (id, files) => `📌 PITT rule written · [${id}] → ${files.join(', ')}`,
+    adoptDeclined: (id) => `🧭 PITT not a standing rule · [${id}] (user declined; won't ask again)`,
+    rulesHead: '## PITT standing rules\n\nExperience the user approved as broad enough to apply to every task, promoted from PITT. Each line ends with its source.',
     receipt: '## Receipt (print before acting)\n\nMulti-line, never squashed into one line:\n\n```\n🕳️ PITT lookup · pitt-<domain> › <topic>\n- why: task start / topic switch / stuck / before done / user said "again"\n- also: pitt-<upstream> › <topic> (when the problem sits at platform / toolchain level)\n\n🧾 PITT hit\n- [<id>] <catalog line> → now: <how it applies>\n- evidence: <device|lab|guess> · <applies text from the pit> · seen <seen> times\n```\n\nNothing fits: `🕳️ PITT miss · pitt-<domain> › <topic>` + `- looked at: <topics>`. When corrected / fixed / verified, record with `pitt add` (in the current domain) or `pitt seen <pit\'s domain> <id> --from <current domain>` and print `📝 PITT`; follow a `⤴️ liftable` hint.',
     upHead: '## Upstream\n\nThis domain builds on the domains below. When the problem sits at platform / toolchain / device level, look up their routers the same way; on conflict this domain wins.\n',
     upTableHead: '| Domain | Covers | Router |\n| --- | --- | --- |',
@@ -161,7 +169,7 @@ const L = {
     ].join('\n'),
     nudge: '🕳️ PITT nudge: the user signals a repeated or historical problem. Open the `pitt` skill, find the relevant domain in its table, look it up and print the lookup receipt before acting.',
     hubDesc: 'PITT experience pool: pitfalls and vertical know-how shared by coding agents (traps, key paths, domain facts), organised by domain. Use at task start in these domains, on topic switch, when stuck (second failure, or the user says "again / still / I told you"), before saying done, and when corrected or a fix is verified. Domains: ',
-    hubBody: (n, protocol) => `# PITT experience pool\n\nVertical and project experience: traps, key paths and domain facts a model cannot derive by itself. This file is only the entry; each domain below is a folder.\n\n## How to look up\n\n1. Pick the matching domain(s) from the table (several if the work spans domains; with no vertical domain for the task, the closest platform domain) and open its router.\n2. Router → \`topics/*.md\` catalog → open only the \`pits/<id>.md\` you picked. When the problem sits at platform / toolchain / device level, also look up the domains in the router's Upstream table.\n3. Print the receipt (format at the end of each topic catalog) before acting.\n\nTo record, promote or lift, read \`${protocol}\` first.\n\n## Domains (${n})\n`,
+    hubBody: (n, protocol) => `# PITT experience pool\n\nVertical and project experience: traps, key paths and domain facts a model cannot derive by itself. This file is only the entry; each domain below is a folder.\n\n## How to look up\n\n1. Pick the matching domain(s) from the table (several if the work spans domains; with no vertical domain for the task, the closest platform domain) and open its router.\n2. Router → \`topics/*.md\` catalog → open only the \`pits/<id>.md\` you picked. When the problem sits at platform / toolchain / device level, also look up the domains in the router's Upstream table.\n3. Print the receipt (format at the end of each topic catalog) before acting.\n\nTo record, promote, lift or judge whether a pit should become a standing rule, read \`${protocol}\` first.\n\n## Domains (${n})\n`,
     hubHead: '| Domain | Covers | Router | Upstream |\n| --- | --- | --- | --- |',
     hubGroupHead: '| Group | Contains | Domain table |\n| --- | --- | --- |',
     hubGroupHelp: 'Pick a group, open its domain table, then pick a domain.',
@@ -615,6 +623,8 @@ cmds.seen = ({ pos, opt }) => {
   commit(`pitt-${r.domain}: seen ${id} (${r.data.seen})`);
   if (r.before === 'clue' && r.after === 'rule') out(T().promoted(id, r.data.seen));
   else out(T().updated(id, r.data.seen, T()[r.after] || r.after));
+  // A proven pit that keeps coming back is the moment to ask whether it belongs in AGENTS.md.
+  if (r.after === 'rule' && !r.data.adopt) out(T().adoptHint(r.domain, id));
   // Scope promotion: a fact, not a judgement — the pit lives in one domain and was hit in another
   // that does not build on it. Suggest the nearest common upstream; the agent decides.
   if (from && from !== r.domain && !upstream(from, Infinity).some((u) => u.domain === r.domain)) {
@@ -654,6 +664,7 @@ cmds.lift = ({ pos, opt }) => {
   relinkAll();
   commit(`lift ${id}: pitt-${src.domain} → pitt-${to}`);
   out(T().lifted(id, src.domain, to));
+  if (!data.adopt) out(T().adoptHint(to, id));
 };
 
 cmds.uses = ({ pos }) => {
@@ -680,6 +691,56 @@ cmds.mechanize = ({ pos, opt }) => {
   mutatePit(d, id, (data) => { data.status = 'mechanized'; data.mechanism = where; });
   commit(`pitt-${normDomain(d)}: mechanize ${id}`);
   out(T().mechanizedMsg(id, where));
+};
+
+// ---------- adopt: a pit broad enough to become a standing rule in AGENTS.md ----------
+// The agent judges and asks; this command only writes after the user said yes (or records a no).
+const RULES_BEGIN = '<!-- pitt:rules:begin -->';
+const RULES_END = '<!-- pitt:rules:end -->';
+function projectRulesFile(cwd = process.cwd()) {
+  const root = (git(['rev-parse', '--show-toplevel'], cwd) || '').trim() || cwd;
+  for (const f of ['AGENTS.md', 'CLAUDE.md']) if (exists(path.join(root, f))) return path.join(root, f);
+  return path.join(root, 'AGENTS.md');
+}
+function upsertRule(file, tag, line) {
+  const src = read(file);
+  const m = src.match(new RegExp(`${RULES_BEGIN}\\n([\\s\\S]*?)${RULES_END}`));
+  const keep = m ? m[1].split('\n').filter((l) => l.startsWith('- ') && !l.endsWith(`(${tag})`)) : [];
+  const block = `${RULES_BEGIN}\n${T().rulesHead}\n\n${[...keep, `- ${line} (${tag})`].join('\n')}\n${RULES_END}`;
+  const next = m ? src.replace(m[0], block) : `${src.trimEnd()}${src.trim() ? '\n\n' : ''}${block}\n`;
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  write(file, next);
+}
+cmds.adopt = ({ pos, opt }) => {
+  ensureInit();
+  const [d, id] = pos;
+  const usage = 'usage: pitt adopt <domain> <id> --to project|hosts|<host>|<file> --rule "<one standing sentence>"\n       pitt adopt <domain> <id> --declined';
+  if (!id) die(usage);
+  if (opt.declined) {
+    const r = mutatePit(d, id, (data) => { data.adopt = 'declined'; });
+    commit(`pitt-${r.domain}: adopt declined ${id}`);
+    return out(T().adoptDeclined(id));
+  }
+  const rule = one(opt.rule); const to = many(opt.to).flatMap((x) => x.split(','));
+  if (!rule || !to.length) die(usage);
+  const all = hosts(); const cfg = loadConfig(); const files = []; let global = false;
+  for (const t of to) {
+    if (t === 'project') files.push(projectRulesFile());
+    else if (t === 'hosts') { global = true; for (const h of cfg.hosts || []) if (all[h]) files.push(all[h].rules); }
+    else if (all[t]) files.push(all[t].rules);
+    else files.push(path.resolve(t));
+  }
+  if (!files.length) die('no target: no linked hosts (run pitt link) and no file given');
+  const { domain } = locatePit(d, id);
+  for (const f of [...new Set(files)]) upsertRule(f, `pitt-${domain}/${id}`, rule);
+  // Written into every linked host's global instructions = enforced everywhere, so the catalog keeps a pointer.
+  // A project file only covers that repo; the pit stays live for the domain's other repos.
+  const r = mutatePit(d, id, (data) => {
+    data.adopt = [...new Set([...(Array.isArray(data.adopt) ? data.adopt : []), ...files])];
+    if (global) { data.status = 'mechanized'; data.mechanism = 'AGENTS.md (hosts)'; }
+  });
+  commit(`pitt-${r.domain}: adopt ${id}`);
+  out(T().adopted(id, [...new Set(files)]));
 };
 
 cmds.archive = ({ pos, opt }) => {
@@ -866,6 +927,8 @@ cmds.help = () => out(`pitt ${VERSION} — portable pitfall & domain-experience 
                     (clue → rule at 2; hit from another domain → suggests a lift)
   pitt lift <domain> <id> --to <upstream> [--topic T] [--also <domain>]   move a pit up the graph
   pitt mechanize <domain> <id> --where "engine/lint/test"
+  pitt adopt <domain> <id> --to project|hosts|<host>|<file> --rule "..."   after the user approved
+  pitt adopt <domain> <id> --declined                                      user said no; never ask again
   pitt archive <domain> <id> --why "..."
   pitt reindex [domain]      rebuild catalogs from pits/*.md
   pitt status | doctor

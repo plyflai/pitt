@@ -117,6 +117,58 @@ Receipts:
 - Two repos about the same vertical share one `pitt-<domain>`; a domain for
   one repo or one machine (`pitt-local`) is fine as a leaf of the graph.
 
+## 4. Scope check: is it a standing rule?
+
+A few pits are so broad that looking them up is the wrong shape — they should be
+in force on every task. Those belong in the project's `AGENTS.md` / `CLAUDE.md`,
+or in every host's global instructions. PITT never moves them on its own: **you
+judge, the user decides.**
+
+When: the CLI prints `🧭` (a `规则` pit was hit again via `pitt seen`, or was
+just lifted), or you record something the user phrased as an always/never rule.
+Most `🧭` hints should be ignored — they mark the moment, not the verdict.
+
+It qualifies only if **all** of these hold — when in doubt, it does not:
+
+1. **Every task in the scope.** Project scope: any change in this repo could hit
+   it. Host scope: any project on this machine / for this user could hit it. Not
+   tied to a feature, file, screen, platform API or error message.
+2. **One standing sentence.** It can be obeyed without reading the pit body:
+   "always …" / "never …", at most two lines.
+3. **Proven.** Status is `规则` (rule), not `线索` (clue).
+4. **Stable.** Not a version-specific workaround or the fix for one symptom.
+5. **Worth the cost.** Always-loaded text costs tokens on every turn; if it
+   only matters in rare situations, it stays in PITT where lookup finds it.
+
+Yes: "Heavy jobs on this machine run under `nice -n 15` with workers ≤ cores−4,
+or the local proxy stalls" (host) · "In this repo run `node --test` with an
+explicit file list, never a directory" (project).
+No: "iOS real-device XCUITest needs `DYLD_LIBRARY_PATH`" (only on that task) ·
+any layout, asset or error-message pit.
+
+If it qualifies, ask — one pit per question, at a natural break, never in the
+middle of a fix. Use the host's question UI when there is one:
+
+```
+🧭 PITT 规则候选 · [<id>]
+- 规则: <the exact sentence to write>
+- 写到: 项目 <path/AGENTS.md> | 所有宿主的全局说明
+- 理由: <why it holds for every task in that scope>
+```
+
+Then, and only after a clear yes:
+
+```
+pitt adopt <domain> <id> --to project|hosts --rule "<sentence>"   # 📌 written
+pitt adopt <domain> <id> --declined                               # user said no
+```
+
+`--to project` writes the repo's `AGENTS.md` (or its `CLAUDE.md` if that is what
+exists); `--to hosts` writes every linked host's global file. Rules go in a
+`<!-- pitt:rules:begin/end -->` block, each line tagged with its pit.
+Host-wide adoption marks the pit `已固化`; project adoption keeps it live for the
+domain's other repos. Never ask again about a pit with `adopt` set.
+
 ## Pit file template
 
 ```markdown

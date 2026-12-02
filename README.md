@@ -114,6 +114,7 @@ You don't run PITT by hand. The protocol tells the agent when to look and when t
 | the same pit shows up again | `pitt seen` → at the second sighting `⬆️ clue → rule` |
 | a pit was hit from a domain that doesn't build on it | `⤴️ liftable` → `pitt lift` moves it up |
 | the fix now lives in an engine, lint or test | `pitt mechanize` → the catalog keeps a pointer |
+| a proven pit holds for every task in the project, or in every project | `🧭` asks you first; on yes, `pitt adopt` writes one line into the project's or the hosts' `AGENTS.md` |
 
 To record something yourself, just say it: "remember this in PITT", or correct the agent the way you
 normally would. A chat that started before `pitt link` won't look on its own; tell it once:
@@ -197,6 +198,8 @@ pitt add <domain> --topic T --line "scene + symptom" [--id] [--evidence guess|la
 pitt seen <domain> <id> [--from <current domain>] [--said] [--source] [--evidence]
 pitt lift <domain> <id> --to <upstream> [--topic T] [--also <domain>]
 pitt mechanize <domain> <id> --where "lint.py:rule"
+pitt adopt <domain> <id> --to project|hosts --rule "..."   only after you said yes
+pitt adopt <domain> <id> --declined                        never offer this pit again
 pitt archive <domain> <id> --why "..."
 pitt reindex [domain] · pitt status · pitt doctor
 pitt harvest [dir...]                   list legacy notes (.autodev, CLAUDE.md, memory …) to migrate
