@@ -65,7 +65,7 @@ npx pitt-kit link             # 找到本机装了的 Agent，把它们接上
 
 `pitt link` 对每个 Agent 做三处改动，都有标记、都能撤销：
 
-1. 把 `pitt` 协议 skill 和每个 `pitt-*` 领域软链进 Agent 的 skills 目录；
+1. 只把一个 skill（`pitt`）软链进 Agent 的 skills 目录。不管有多少领域，Agent 看到的都只有这一个，领域列在它里面（想要某个领域的斜杠命令，用 `--pin <领域>` 单独挂）；
 2. 在 Agent 的全局说明（`CLAUDE.md`、`AGENTS.md`）里，`<!-- pitt:begin -->` 和 `<!-- pitt:end -->` 之间加一小段入口规则；
 3. 加一个提示词 hook：你说“又错了”“还是不行”“我说过了”这类话时，提醒 Agent 一句。它从不往对话里塞经验内容。
 
@@ -75,10 +75,10 @@ npx pitt-kit link             # 找到本机装了的 Agent，把它们接上
 | --- | --- |
 | Claude Code | 已验证：skills、入口规则、hook，用真实说法重放过 |
 | DeepSeek Harness | 在 0.2.x 上验证过，hook 走它自带的 Claude Code hook 桥；接好后要重启实例 |
-| Codex CLI | skills 和入口规则已验证；新 hook 要先在 Codex 里点一次信任才会运行 |
-| Qoder CLI | 文件按 Qoder 文档放好了，没有端到端测过 |
-| Qoder CN 桌面版 | 实验性 |
-| 其他能加载 Agent Skills 的工具 | 手动把它的 skills 目录指到 `~/.pitt/domains/*` |
+| Codex CLI | 已验证：skill 和入口规则（用真实说法测过，查找并命中）；新 hook 要先在 Codex 里点一次信任才会运行 |
+| Qoder CLI | 已支持：skill、入口规则和 hook 都装在 Qoder 文档规定的位置 |
+| Qoder CN 桌面版 | 已验证：skill 和入口规则（新对话里看到它自己去查）；不装 hook |
+| 其他能加载 Agent Skills 的工具 | 手动把 `~/.pitt/runtime/core/pitt` 软链进它的 skills 目录 |
 
 细节见 [adapters/README.md](adapters/README.md)。
 
@@ -111,13 +111,15 @@ pitt reindex && pitt link
 ## 原理
 
 ```
+pitt/SKILL.md                      宿主唯一加载的 skill：怎么查 + 领域表
+                                   （自动生成；超过 40 个领域按分组拆成 index/<分组>.md）
 ~/.pitt/domains/pitt-ios/
 ├── SKILL.md          路由：每个主题一行，写“什么时候来”
 ├── topics/device.md  目录：每个坑一行，写它什么时候会咬人（场景 + 症状）
 └── pits/<id>.md      坑本身：症状 · 根因 · 修法 · 别做
 ```
 
-查一次只读路由（约 2KB）、一两个主题目录，再打开对得上的 1–3 个坑。目录行用人们踩到这个问题时的说法写，也就是用户原话加上技术术语，从不写修法。有人用新的说法描述一个已知的坑时，`pitt seen --said` 会把这个说法补进去，所以越用越容易命中。
+查一次只读领域表、路由（约 2KB）、一两个主题目录，再打开对得上的 1–3 个坑。每一层都由 `pitt reindex` 生成，所以第 801 个坑、第 50 个领域，都不会让每次对话都加载的部分超过一段 skill 描述。目录行用人们踩到这个问题时的说法写，也就是用户原话加上技术术语，从不写修法。有人用新的说法描述一个已知的坑时，`pitt seen --said` 会把这个说法补进去，所以越用越容易命中。
 
 一个坑长这样：
 
@@ -162,6 +164,7 @@ pitt init [--lang en|zh]
 pitt new <domain> --desc "..." [--topics "a,b"] [--uses "ios,android"]
 pitt uses <domain> [a,b]                查看 / 设置这个领域的上游
 pitt link [--host claude,codex,qoder,qoder-cn,dsh] [--no-hooks] [--dsh-home dir]
+          [--pin a,b] [--unpin a,b]     把某个领域另外挂成独立 skill
 pitt unlink [--host ...]
 pitt add <domain> --topic T --line "场景 + 症状" [--id] [--evidence guess|lab|device]
          [--applies] [--said "用户原话"]... [--source host:session]... [--body-file f]

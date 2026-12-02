@@ -119,13 +119,19 @@ const L = {
     liftNoCommon: (id, here, from) => `⤴️ 可上提 · [${id}] 记在 pitt-${here}，这次在 pitt-${from} 遇到，但两者还没有共同上游\n   pitt new <平台> --desc "..." 后：pitt lift ${here} ${id} --to <平台> --also ${from}`,
     lifted: (id, from, to) => `⤴️ PITT 上提 · [${id}] pitt-${from} → pitt-${to}`,
     topicHelp: '每行 = 一个坑：何时会踩（场景 + 症状）。按意思挑行，再打开 `../pits/<id>.md` 看修法。`规则` 必须遵守，`线索` 需验证，`已固化` 已修进代码/检查。',
-    block: (domains) => [
+    block: (hub) => [
       '## PITT 经验池',
-      `垂类/项目经验存放在 \`pitt-*\` skill 中（协议见 \`pitt\` skill），它们不是生产 skill，不要把经验写进生产 skill。领域目录（路径可直接读，不依赖宿主是否加载了 skill）：${domains}`,
-      '- 在这些领域开工、转主题、同一问题第二次失败、用户说"又/还是/我说过了"、或准备说"完成"之前：读对应领域目录，先输出 `🕳️ PITT 查找` 回执再行动。`⇢` 是该领域的上游（平台层），目录里会列出；没有对口的垂直领域时（比如新做一个 iOS App），直接查最贴近的平台领域。',
+      `垂类/项目经验（踩过的坑、关键路径、领域事实）统一放在 \`pitt\` skill：\`${hub}\`（宿主没加载 skill 时直接读这个路径）。它不是生产 skill，不要把经验写进生产 skill。`,
+      '- 开工、转主题、同一问题第二次失败、用户说"又/还是/我说过了"、或准备说"完成"之前：打开它，从领域表挑对口领域往下查，先输出 `🕳️ PITT 查找` 回执再行动。',
       '- 用户纠正你、两次失败后修好、或真机/截图验收通过时：按协议记录（新坑记在当前领域），输出 `📝 PITT 记录`。',
     ].join('\n'),
-    nudge: '🕳️ PITT 提醒：用户在提示这是重复或历史问题。先按 `pitt` 协议读取相关 `pitt-*` 领域目录并输出查找回执，再动手。',
+    nudge: '🕳️ PITT 提醒：用户在提示这是重复或历史问题。先打开 `pitt` skill，从领域表找到相关领域查一遍并输出查找回执，再动手。',
+    hubDesc: 'PITT 经验池：编程 Agent 共用的踩坑与垂类经验（坑、关键路径、领域事实），按领域组织。在下列领域开工、转主题、卡住（同一问题第二次失败，或用户说"又/还是/我说过了/again"）、交付前、被纠正或修好时使用。领域：',
+    hubBody: (n, protocol) => `# PITT 经验池\n\n垂类与项目经验：模型自己推不出来的坑、关键路径、领域事实。这里只是入口，下面每个领域是一个文件夹。\n\n## 怎么查\n\n1. 从领域表挑对口的领域（跨领域就挑几个；没有对口的垂直领域时，挑最贴近的平台领域），打开它的路由。\n2. 路由 → \`topics/*.md\` 目录 → 只打开挑中的 \`pits/<id>.md\`。问题落在平台、工具链、设备层时，也查路由末尾「上游经验」里的领域。\n3. 行动前按主题目录末尾的格式输出回执。\n\n要记录、晋升、上提时，先读 \`${protocol}\`。\n\n## 领域（共 ${n} 个）\n`,
+    hubHead: '| 领域 | 管什么 | 路由 | 上游 |\n| --- | --- | --- | --- |',
+    hubGroupHead: '| 分组 | 包含 | 领域表 |\n| --- | --- | --- |',
+    hubGroupHelp: '先挑分组，打开它的领域表，再挑领域。',
+    otherGroup: '其他',
   },
   en: {
     rule: 'rule', clue: 'clue', mechanized: 'mechanized', device: 'device', lab: 'lab', guess: 'guess',
@@ -147,13 +153,19 @@ const L = {
     liftNoCommon: (id, here, from) => `⤴️ liftable · [${id}] lives in pitt-${here}, hit again in pitt-${from}; they share no upstream yet\n   pitt new <platform> --desc "..." then: pitt lift ${here} ${id} --to <platform> --also ${from}`,
     lifted: (id, from, to) => `⤴️ PITT lifted · [${id}] pitt-${from} → pitt-${to}`,
     topicHelp: 'One line = one pit: when it bites (scene + symptom). Pick lines by meaning, then open `../pits/<id>.md` for the fix. `rule` is binding, `clue` needs verification, `mechanized` is enforced in code/checks.',
-    block: (domains) => [
+    block: (hub) => [
       '## PITT experience pool',
-      `Vertical / project experience lives in \`pitt-*\` skills (protocol: the \`pitt\` skill). They are not production skills; never store experience inside production skills. Domain catalogs (read the path directly; works even if the host did not load the skill):${domains}`,
-      '- Before work in these domains, on topic switch, on the second failure of the same problem, when the user says "again / still / I told you", or before saying "done": read that domain catalog and print the `🕳️ PITT` lookup receipt first. `⇢` marks a domain\'s upstream (platform layer), listed in its catalog; with no matching vertical domain (say, a new iOS app), look up the closest platform domain directly.',
+      `Vertical / project experience (pitfalls, key paths, domain facts) lives in the \`pitt\` skill: \`${hub}\` (read that path directly if the host did not load the skill). It is not a production skill; never store experience inside production skills.`,
+      '- At task start, on topic switch, on the second failure of the same problem, when the user says "again / still / I told you", or before saying "done": open it, pick the matching domain from its table, look up, and print the `🕳️ PITT` lookup receipt before acting.',
       '- When the user corrects you, a fix lands after two failures, or a fix is verified on device/screenshot: record it per protocol (new pits go in the current domain) and print `📝 PITT`.',
     ].join('\n'),
-    nudge: '🕳️ PITT nudge: the user signals a repeated or historical problem. Read the relevant `pitt-*` domain catalog per the `pitt` protocol and print the lookup receipt before acting.',
+    nudge: '🕳️ PITT nudge: the user signals a repeated or historical problem. Open the `pitt` skill, find the relevant domain in its table, look it up and print the lookup receipt before acting.',
+    hubDesc: 'PITT experience pool: pitfalls and vertical know-how shared by coding agents (traps, key paths, domain facts), organised by domain. Use at task start in these domains, on topic switch, when stuck (second failure, or the user says "again / still / I told you"), before saying done, and when corrected or a fix is verified. Domains: ',
+    hubBody: (n, protocol) => `# PITT experience pool\n\nVertical and project experience: traps, key paths and domain facts a model cannot derive by itself. This file is only the entry; each domain below is a folder.\n\n## How to look up\n\n1. Pick the matching domain(s) from the table (several if the work spans domains; with no vertical domain for the task, the closest platform domain) and open its router.\n2. Router → \`topics/*.md\` catalog → open only the \`pits/<id>.md\` you picked. When the problem sits at platform / toolchain / device level, also look up the domains in the router's Upstream table.\n3. Print the receipt (format at the end of each topic catalog) before acting.\n\nTo record, promote or lift, read \`${protocol}\` first.\n\n## Domains (${n})\n`,
+    hubHead: '| Domain | Covers | Router | Upstream |\n| --- | --- | --- | --- |',
+    hubGroupHead: '| Group | Contains | Domain table |\n| --- | --- | --- |',
+    hubGroupHelp: 'Pick a group, open its domain table, then pick a domain.',
+    otherGroup: 'other',
   },
 };
 const T = () => L[lang()] || L.zh;
@@ -218,6 +230,11 @@ function topicList(meta) {
     .filter((x) => x.name && !seen.has(x.name) && seen.add(x.name));
 }
 const topicSlug = (t) => t.slug || slug(t.name) || `t-${crypto.createHash('sha1').update(t.name).digest('hex').slice(0, 6)}`;
+// --topic accepts the topic name or its slug (the topics/<slug>.md file name agents see)
+function resolveTopic(dp, t) {
+  const hit = topicList(domainMeta(dp)).find((x) => x.name === t || topicSlug(x) === t || slug(x.name) === t);
+  return hit ? hit.name : t;
+}
 
 // ---------- domain graph ----------
 // A domain may build on other domains (pitt.json "uses": ["ios-keyboard", "android"]):
@@ -350,14 +367,57 @@ function pickHosts(opt) {
 
 const BLOCK_BEGIN = '<!-- pitt:begin -->';
 const BLOCK_END = '<!-- pitt:end -->';
-function domainSummary() {
-  const names = listDomains().map((n) => {
-    const short = domainDesc(n);
-    const cat = path.join(domainsDir(), n, 'SKILL.md');
-    const ups = usesOf(n);
-    return `\n  - ${n}${short ? `（${short}）` : ''}${ups.length ? ` ⇢ ${ups.map((u) => `pitt-${u}`).join(', ')}` : ''} → \`${cat}\``;
-  });
-  return names.length ? names.join('') : ' —';
+// ---------- hub: the one skill hosts load ----------
+// Hosts load a single `pitt` skill. Its SKILL.md is generated: lookup steps + a domain table
+// (or, past DOMAIN_MAX domains, a group table pointing at index/<group>.md). Domains are reached
+// by path, so the host's skill list stays one entry no matter how many domains exist.
+// `pitt link --pin <domain>` still mounts a domain as its own skill (own slash command).
+const DOMAIN_MAX = 40;
+const DESC_MAX = 1000; // Agent Skills caps description at 1024 chars
+const hubDir = () => path.join(runtimeDir(), 'core', 'pitt');
+const hubFile = () => path.join(hubDir(), 'SKILL.md');
+const pinned = () => ((loadConfig() || {}).pinned || []).map(normDomain);
+function domainRow(n) {
+  const me = n.replace(/^pitt-/, ''); const ups = usesOf(me);
+  return `| ${n} | ${(domainMeta(path.join(domainsDir(), n)).when || domainDesc(me, 90)).replace(/\|/g, '/')} | \`${path.join(domainsDir(), n, 'SKILL.md')}\` | ${ups.length ? ups.map((u) => `pitt-${u}`).join(', ') : '—'} |`;
+}
+function hubDescription(names) {
+  const t = T(); let desc = t.hubDesc;
+  // cut each domain blurb at a clause boundary so the description never ends mid-word
+  const blurb = (d) => {
+    const full = domainDesc(d, 200); if (full.length <= 48) return full;
+    const cut = full.slice(0, 48); const i = Math.max(...['，', '、', ',', '；', ';', '：', ' '].map((c) => cut.lastIndexOf(c)));
+    return (i > 12 ? cut.slice(0, i) : cut).replace(/[（(:：\s]+$/, '') + '…';
+  };
+  const parts = names.map((n) => `${n.replace(/^pitt-/, '')} (${blurb(n.replace(/^pitt-/, ''))})`);
+  for (let i = 0; i < parts.length; i++) {
+    const next = `${i ? '; ' : ''}${parts[i]}`;
+    if ((desc + next).length > DESC_MAX - 12) { desc += `; +${parts.length - i}`; break; }
+    desc += next;
+  }
+  return parts.length ? desc : desc.replace(/[:：]\s*$/, '');
+}
+export function buildHub() {
+  const t = T(); const names = listDomains();
+  const protocol = path.join(hubDir(), 'protocol.md');
+  const idx = path.join(hubDir(), 'index');
+  fs.rmSync(idx, { recursive: true, force: true });
+  let table;
+  if (names.length <= DOMAIN_MAX) table = [t.hubHead, ...names.map(domainRow)];
+  else {
+    const groups = new Map();
+    for (const n of names) {
+      const g = domainMeta(path.join(domainsDir(), n)).group || t.otherGroup;
+      if (!groups.has(g)) groups.set(g, []); groups.get(g).push(n);
+    }
+    table = [t.hubGroupHelp, '', t.hubGroupHead];
+    for (const [g, ns] of groups) {
+      const f = `index/${slug(g) || `g-${crypto.createHash('sha1').update(g).digest('hex').slice(0, 6)}`}.md`;
+      write(path.join(hubDir(), f), `# ${g}\n\n${t.hubHead}\n${ns.map(domainRow).join('\n')}\n`);
+      table.push(`| ${g} | ${ns.slice(0, 8).map((n) => n.replace(/^pitt-/, '')).join(', ')}${ns.length > 8 ? ' …' : ''} | \`${f}\` · ${ns.length} |`);
+    }
+  }
+  write(hubFile(), `---\nname: pitt\ndescription: ${JSON.stringify(hubDescription(names))}\n---\n\n${t.hubBody(names.length, protocol)}${table.join('\n')}\n`);
 }
 function upsertBlock(file, body) {
   const src = read(file);
@@ -430,16 +490,23 @@ function symlink(target, linkPath) {
   fs.symlinkSync(target, linkPath, 'dir');
   return 'linked';
 }
-function linkedHosts() { return (loadConfig() || {}).hosts || []; }
+const ownLink = (p) => { try { return fs.lstatSync(p).isSymbolicLink() && fs.readlinkSync(p).startsWith(pittHome()); } catch { return false; } };
+// hub + pinned domains linked; any other pitt-* link we own (older installs linked every domain) removed
+function syncHost(H) {
+  const res = [symlink(hubDir(), path.join(H.skills, 'pitt'))];
+  const pins = new Set(pinned().map((d) => `pitt-${d}`));
+  for (const d of listDomains()) if (pins.has(d)) res.push(symlink(path.join(domainsDir(), d), path.join(H.skills, d)));
+  if (exists(H.skills)) for (const n of fs.readdirSync(H.skills)) {
+    if (n.startsWith('pitt-') && !pins.has(n) && ownLink(path.join(H.skills, n))) fs.unlinkSync(path.join(H.skills, n));
+  }
+  upsertBlock(H.rules, T().block(hubFile()));
+  return res;
+}
 function relinkAll() {
   const cfg = loadConfig(); if (!cfg) return;
+  buildHub();
   const all = hosts();
-  for (const h of cfg.hosts || []) {
-    const H = all[h]; if (!H) continue;
-    symlink(path.join(runtimeDir(), 'core', 'pitt'), path.join(H.skills, 'pitt'));
-    for (const d of listDomains()) symlink(path.join(domainsDir(), d), path.join(H.skills, d));
-    upsertBlock(H.rules, T().block(domainSummary()));
-  }
+  for (const h of cfg.hosts || []) { const H = all[h]; if (H) syncHost(H); }
 }
 
 // ---------- commands ----------
@@ -450,7 +517,7 @@ cmds.init = ({ opt }) => {
   fs.mkdirSync(domainsDir(), { recursive: true });
   // copy runtime so hooks/skills never depend on an npx cache path
   fs.rmSync(runtimeDir(), { recursive: true, force: true });
-  for (const rel of ['bin/pitt.mjs', 'core/pitt/SKILL.md', 'templates/domain.SKILL.md', 'templates/pit.md', 'package.json']) {
+  for (const rel of ['bin/pitt.mjs', 'core/pitt/protocol.md', 'templates/domain.SKILL.md', 'templates/pit.md', 'package.json']) {
     const src = path.join(PKG_ROOT, rel);
     if (exists(src)) write(path.join(runtimeDir(), rel), read(src));
   }
@@ -493,7 +560,7 @@ cmds.new = ({ pos, opt }) => {
 cmds.add = ({ pos, opt }) => {
   ensureInit();
   const dp = requireDomain(pos[0]);
-  const line = one(opt.line); const topic = one(opt.topic);
+  const line = one(opt.line); const topic = opt.topic ? resolveTopic(dp, one(opt.topic)) : '';
   if (!line || !topic) die('usage: pitt add <domain> --topic <t> --line "<scene + symptom>" [--id] [--evidence guess|lab|device] [--applies] [--said]... [--source]... [--body-file f | --body "md"]');
   const id = slug(one(opt.id) || '') || makeId(line, topic);
   const file = path.join(dp, 'pits', `${id}.md`);
@@ -565,7 +632,7 @@ cmds.lift = ({ pos, opt }) => {
   if (exists(target)) die(`pitt-${to} already has a pit ${id}`);
   const { data, body } = parseFrontmatter(read(src.file));
   data.id = data.id || id;
-  if (opt.topic) data.topic = one(opt.topic);
+  if (opt.topic) data.topic = resolveTopic(dst, one(opt.topic));
   data.lifted_from = [...new Set([...(data.lifted_from || []), src.domain])];
   data.seen_in = [...new Set([...(data.seen_in || []), src.domain])];
   data.updated = today();
@@ -636,17 +703,26 @@ cmds.link = ({ opt }) => {
   const all = hosts();
   const chosen = pickHosts(opt);
   if (!chosen.length) die('no supported host found (looked for ~/.claude, ~/.codex, ~/.qoder, ~/.qoder-cn, $DSH_HOME or ~/.dsh); pass --host');
+  const list = (v) => many(v).flatMap((x) => String(x).split(',')).map(normDomain).filter(Boolean);
+  if (opt.pin || opt.unpin) {
+    const drop = new Set(list(opt.unpin));
+    for (const d of list(opt.pin)) requireDomain(d);
+    cfg.pinned = [...new Set([...(cfg.pinned || []), ...list(opt.pin)])].filter((d) => !drop.has(d));
+    writeJSON(configPath(), cfg);
+  }
+  buildHub();
   for (const h of chosen) {
     const H = all[h];
-    const res = [symlink(path.join(runtimeDir(), 'core', 'pitt'), path.join(H.skills, 'pitt'))];
-    for (const d of listDomains()) res.push(symlink(path.join(domainsDir(), d), path.join(H.skills, d)));
-    upsertBlock(H.rules, T().block(domainSummary()));
+    const res = syncHost(H);
+    // re-linking keeps a host's earlier --no-hooks choice unless --hooks is passed
+    const noHook = opt['no-hooks'] || (!opt.hooks && cfg.hosts.includes(h) && (cfg.noHooks || []).includes(h));
     cfg.noHooks = (cfg.noHooks || []).filter((x) => x !== h);
-    if (!opt['no-hooks']) { installHooks(H.hooks, H.events); if (H.mount) installMount(H.mount, H.hooks); }
+    if (!noHook) { installHooks(H.hooks, H.events); if (H.mount) installMount(H.mount, H.hooks); }
     else { removeHooks(H.hooks); if (H.mount) removeMount(H.mount); cfg.noHooks.push(h); }
     if (!cfg.hosts.includes(h)) cfg.hosts.push(h);
     const blocked = res.filter((x) => x === 'blocked').length;
-    out(`🔗 ${h}${H.experimental ? ' (experimental)' : ''}: skills → ${H.skills} · rules → ${H.rules}${opt['no-hooks'] ? '' : ` · hooks → ${H.mount || H.hooks}`}${blocked ? ` · ⚠️ ${blocked} name clash(es) left untouched` : ''}`);
+    const pins = (cfg.pinned || []).length ? ` (+ pinned: ${cfg.pinned.map((d) => `pitt-${d}`).join(', ')})` : '';
+    out(`🔗 ${h}${H.experimental ? ' (experimental)' : ''}: skill pitt${pins} → ${H.skills} · rules → ${H.rules}${noHook ? ' · hooks off' : ` · hooks → ${H.mount || H.hooks}`}${blocked ? ` · ⚠️ ${blocked} name clash(es) left untouched` : ''}`);
   }
   writeJSON(configPath(), cfg);
 };
@@ -686,11 +762,16 @@ cmds.doctor = () => {
   say(!!cfg, `config ${configPath()}`);
   if (!cfg) return process.exit(1);
   say(exists(path.join(runtimeDir(), 'bin', 'pitt.mjs')), 'runtime copied');
+  const hub = parseFrontmatter(read(hubFile())).data;
+  say(hub.name === 'pitt' && String(hub.description || '').length <= 1024, `hub ${hubFile()} (description ${String(hub.description || '').length}/1024 chars)`);
+  if (listDomains().length > DOMAIN_MAX && !listDomains().some((n) => domainMeta(path.join(domainsDir(), n)).group)) out(`⚠️ ${listDomains().length} domains: set "group" in their pitt.json so the hub splits into index/<group>.md`);
   for (const h of cfg.hosts || []) {
     const H = all[h];
     const link = path.join(H.skills, 'pitt');
-    say(exists(link) && fs.lstatSync(link).isSymbolicLink(), `${h}: protocol skill linked`);
-    for (const d of listDomains()) say(exists(path.join(H.skills, d)), `${h}: ${d} linked`);
+    say(ownLink(link) && exists(path.join(link, 'SKILL.md')), `${h}: pitt skill linked`);
+    for (const d of pinned()) say(exists(path.join(H.skills, `pitt-${d}`)), `${h}: pinned pitt-${d} linked`);
+    const stray = exists(H.skills) ? fs.readdirSync(H.skills).filter((n) => n.startsWith('pitt-') && !pinned().includes(n.slice(5)) && ownLink(path.join(H.skills, n))) : [];
+    if (stray.length) say(false, `${h}: ${stray.join(', ')} linked as separate skills (run: pitt link)`);
     say(read(H.rules).includes(BLOCK_BEGIN), `${h}: entry rule in ${H.rules}`);
     if ((cfg.noHooks || []).includes(h)) out(`➖ ${h}: hooks disabled`);
     else say(hasHook(H.hooks) && (!H.mount || hasMount(H.mount)), `${h}: hook in ${H.mount || H.hooks}`);
@@ -774,6 +855,8 @@ cmds.help = () => out(`pitt ${VERSION} — portable pitfall & domain-experience 
   pitt new <domain> --desc "..." [--topics "a,b"] [--uses "ios,android"]
   pitt uses <domain> [a,b]            show / set the domains this one builds on
   pitt link [--host claude,codex,qoder,qoder-cn,dsh] [--no-hooks] [--dsh-home dir]
+                    [--pin a,b] [--unpin a,b]   also mount a domain as its own skill
+                    [--hooks]   turn hooks back on for a host linked with --no-hooks
   pitt unlink [--host ...]
   pitt add <domain> --topic T --line "scene + symptom" [--id] [--evidence guess|lab|device]
                     [--applies] [--said "user words"]... [--source host:session]... [--body-file f]

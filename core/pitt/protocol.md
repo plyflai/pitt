@@ -1,17 +1,13 @@
----
-name: pitt
-description: PITT protocol — how to look up and record hard-won project/domain experience (pitfalls, key paths, vertical knowledge) stored in pitt-* skills. Use at task start in a domain that has a pitt-* skill, when switching topic, when stuck (second failure on the same problem, or the user says "again / still / I already told you / 又 / 还是 / 我说过了"), before declaring delivery, and whenever the user corrects you or a fix is verified.
----
-
 # PITT protocol
 
-PITT is a shared experience pool. Each `pitt-<domain>` skill is one domain
-(for example `pitt-android-release`). Its SKILL.md is only a **router**: one row
-per topic pointing at `topics/<slug>.md`. Each topic file is the **catalog** —
-one line per pit. Bodies live in `pits/<id>.md`. You decide relevance by
-reading — there is no search engine. Trust your own development ability; PITT
-only carries what a strong model still cannot know: vertical facts, past
-traps, the project's critical paths.
+PITT is a shared experience pool. Hosts load one skill, `pitt`; its SKILL.md is
+generated and holds the **domain table**. Each domain is a folder
+`domains/pitt-<domain>/` (for example `pitt-android-release`) whose SKILL.md is
+only a **router**: one row per topic pointing at `topics/<slug>.md`. Each topic
+file is the **catalog** — one line per pit. Bodies live in `pits/<id>.md`. You
+decide relevance by reading — there is no search engine. Trust your own
+development ability; PITT only carries what a strong model still cannot know:
+vertical facts, past traps, the project's critical paths.
 
 Reply in the user's language. Keep the emoji headers below exactly as shown;
 they are how the user sees PITT working.
@@ -21,8 +17,8 @@ they are how the user sees PITT working.
 When: task start in a known domain · topic switch · stuck (same problem fails a
 second time, or the user signals repetition) · before saying "done".
 
-1. Open the matching `pitt-<domain>/SKILL.md` (several if the work spans domains)
-   and pick 1–2 topics from its router table.
+1. Pick the matching domain(s) from the `pitt` skill's domain table and open
+   their router `pitt-<domain>/SKILL.md`; pick 1–2 topics from it.
 2. Open those `topics/<slug>.md` files. Pick the lines whose *scene + symptom*
    resemble the current situation — judge by meaning, not keywords.
 3. Open `pits/<id>.md` only for the lines you picked (usually 1–3).
@@ -114,6 +110,10 @@ Receipts:
   `overrides: <domain>/<id>` in the pit.
 - Upstream domains are born on demand (`pitt new ios --desc ...`) when the
   first pit needs lifting — never create empty platform shelves in advance.
+- Hosts see one skill however many domains exist. Past 40 domains, give each
+  `pitt.json` a `"group"` (platform, industry, local…) and the domain table splits
+  into `index/<group>.md`. `pitt link --pin <domain>` mounts a domain as its own
+  skill too, for a slash command.
 - Two repos about the same vertical share one `pitt-<domain>`; a domain for
   one repo or one machine (`pitt-local`) is fine as a leaf of the graph.
 

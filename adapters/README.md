@@ -3,20 +3,20 @@
 PITT content is host-neutral (Agent Skills folders + markdown). `pitt link` wires each host in three
 places; everything it writes is marked and removed again by `pitt unlink`.
 
-| host | skills (symlinks) | entry rule block | hook (UserPromptSubmit nudge) | status |
+| host | skill `pitt` (symlink) | entry rule block | hook (UserPromptSubmit nudge) | status |
 |---|---|---|---|---|
 | Claude Code | `~/.claude/skills/` | `~/.claude/CLAUDE.md` | `~/.claude/settings.json` | verified |
-| Codex CLI | `~/.codex/skills/` | `~/.codex/AGENTS.md` | `~/.codex/hooks.json` | skills + entry rule verified; hook needs one-time trust in Codex |
-| Qoder CLI | `~/.qoder/skills/` | `~/.qoder/AGENTS.md` | `~/.qoder/settings.json` | per Qoder docs |
-| Qoder CN app | `~/.qoder-cn/skills/` | `~/.qoder-cn/AGENTS.md` | `~/.qoder-cn/settings.json` | experimental |
+| Codex CLI | `~/.codex/skills/` | `~/.codex/AGENTS.md` | `~/.codex/hooks.json` | verified (skill + entry rule); hook needs one-time trust in Codex |
+| Qoder CLI | `~/.qoder/skills/` | `~/.qoder/AGENTS.md` | `~/.qoder/settings.json` | supported (Qoder's documented paths) |
+| Qoder CN app | `~/.qoder-cn/skills/` | `~/.qoder-cn/AGENTS.md` | — (linked with `--no-hooks`) | verified (skill + entry rule) |
 | DeepSeek Harness (DSH) | `$DSH_HOME/skills/` (default `~/.dsh`) | `$DSH_HOME/AGENTS.md` | `$DSH_HOME/cordis.patch.yml` mounts DSH's own Claude Code hook bridge on `~/.pitt/hosts/dsh-hooks.json` | verified on 0.2.x |
-| anything else | point its skills dir at `~/.pitt/domains/*` and `~/.pitt/runtime/core/pitt` | paste `pitt` rule block into its global instructions | optional | manual |
+| anything else | link `~/.pitt/runtime/core/pitt` into its skills dir | paste `pitt` rule block into its global instructions | optional | manual |
 
 The hook is a nudge, never a retrieval: it prints one sentence when the user's prompt signals a
 repeated problem ("again", "still broken", "我说过了", "又"…). It reads nothing from your pool, sends
 nothing anywhere, and exits 0 on any error.
 
-Hosts without hooks still work: the skill descriptions plus the entry rule are enough for a capable
+Hosts without hooks still work: the `pitt` skill description plus the entry rule are enough for a capable
 model; the hook only makes the "I told you already" moment deterministic.
 
 ## Host notes

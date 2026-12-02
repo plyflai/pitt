@@ -27,6 +27,7 @@ test('init → new → add → catalog → seen promotes → link/unlink', () =>
   s.run('init', '--lang', 'zh');
   assert.ok(fs.existsSync(path.join(s.pitt, '.git')));
   assert.ok(fs.existsSync(path.join(s.pitt, 'runtime', 'core', 'pitt', 'SKILL.md')));
+  assert.ok(fs.existsSync(path.join(s.pitt, 'runtime', 'core', 'pitt', 'protocol.md')));
 
   s.run('new', 'demo-skin', '--desc', 'Demo IME skin work', '--topics', '布局,字体');
   const skill = path.join(s.pitt, 'domains', 'pitt-demo-skin', 'SKILL.md');
@@ -56,6 +57,14 @@ test('init → new → add → catalog → seen promotes → link/unlink', () =>
   assert.match(fs.readFileSync(skill, 'utf8'), /· 1 条 · 1 条规则 \|/);
 
   s.run('add', 'demo-skin', '--topic', '字体', '--id', 'font-pt', '--line', 'iOS 字号比设计稿大三倍', '--evidence', 'device');
+  // --topic also accepts a topic's slug (the topics/<slug>.md name agents see)
+  const pj = path.join(s.pitt, 'domains', 'pitt-demo-skin', 'pitt.json');
+  const meta = JSON.parse(fs.readFileSync(pj, 'utf8'));
+  meta.topics = meta.topics.map((t) => (t === '字体' || t.name === '字体' ? { name: '字体', slug: 'text' } : t));
+  fs.writeFileSync(pj, JSON.stringify(meta));
+  s.run('add', 'demo-skin', '--topic', 'text', '--id', 'font-by-slug', '--line', 'Android 字体图标偏上');
+  assert.match(fs.readFileSync(path.join(s.pitt, 'domains', 'pitt-demo-skin', 'pits', 'font-by-slug.md'), 'utf8'), /^topic: 字体$/m);
+  assert.ok(!JSON.parse(fs.readFileSync(pj, 'utf8')).topics.includes('text'));
   assert.match(fs.readFileSync(topicFile('字体'), 'utf8'), /\[font-pt\] iOS 字号比设计稿大三倍 · 规则 · 真机/);
 
   s.run('mechanize', 'demo-skin', 'font-pt', '--where', 'lint.py:font-size');
@@ -64,10 +73,16 @@ test('init → new → add → catalog → seen promotes → link/unlink', () =>
   s.run('link');
   const claudeSkills = path.join(s.home, '.claude', 'skills');
   assert.ok(fs.lstatSync(path.join(claudeSkills, 'pitt')).isSymbolicLink());
-  assert.ok(fs.lstatSync(path.join(claudeSkills, 'pitt-demo-skin')).isSymbolicLink());
+  // one skill only: domains are reached through the hub's domain table
+  assert.ok(!fs.existsSync(path.join(claudeSkills, 'pitt-demo-skin')));
+  const hub = fs.readFileSync(path.join(claudeSkills, 'pitt', 'SKILL.md'), 'utf8');
+  assert.match(hub, /^---\nname: pitt\ndescription: ".*领域：demo-skin \(Demo IME skin work\)"/);
+  assert.match(hub, new RegExp(`\\| pitt-demo-skin \\| Demo IME skin work \\| \`${path.join(s.pitt, 'domains', 'pitt-demo-skin', 'SKILL.md').replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\` \\| — \\|`));
+  assert.ok(fs.existsSync(path.join(claudeSkills, 'pitt', 'protocol.md')));
   const rules = fs.readFileSync(path.join(s.home, '.claude', 'CLAUDE.md'), 'utf8');
   assert.match(rules, /^existing rules/);
-  assert.match(rules, /<!-- pitt:begin -->[\s\S]*pitt-demo-skin[\s\S]*<!-- pitt:end -->/);
+  assert.match(rules, /<!-- pitt:begin -->[\s\S]*runtime\/core\/pitt\/SKILL\.md[\s\S]*<!-- pitt:end -->/);
+  assert.doesNotMatch(rules, /pitt-demo-skin/);
   const codexHooks = JSON.parse(fs.readFileSync(path.join(s.home, '.codex', 'hooks.json'), 'utf8'));
   const cmds = codexHooks.hooks.UserPromptSubmit.flatMap((g) => g.hooks.map((h) => h.command));
   assert.ok(cmds.includes('other-tool'));
@@ -77,9 +92,17 @@ test('init → new → add → catalog → seen promotes → link/unlink', () =>
   assert.equal(again.hooks.UserPromptSubmit.flatMap((g) => g.hooks).length, 2);
   assert.equal((fs.readFileSync(path.join(s.home, '.claude', 'CLAUDE.md'), 'utf8').match(/pitt:begin/g) || []).length, 1);
 
-  // new domain after link is auto-linked
+  // new domain after link shows up in the hub, not as a skill
   s.run('new', 'other', '--desc', 'Other');
-  assert.ok(fs.existsSync(path.join(claudeSkills, 'pitt-other')));
+  assert.ok(!fs.existsSync(path.join(claudeSkills, 'pitt-other')));
+  assert.match(fs.readFileSync(path.join(claudeSkills, 'pitt', 'SKILL.md'), 'utf8'), /\| pitt-other \| Other \|/);
+  // pin mounts a domain as its own skill; unpin removes it; stale per-domain links are cleaned
+  s.run('link', '--pin', 'demo-skin');
+  assert.ok(fs.lstatSync(path.join(claudeSkills, 'pitt-demo-skin')).isSymbolicLink());
+  fs.symlinkSync(path.join(s.pitt, 'domains', 'pitt-other'), path.join(claudeSkills, 'pitt-other'));
+  s.run('link', '--unpin', 'demo-skin');
+  assert.ok(!fs.existsSync(path.join(claudeSkills, 'pitt-demo-skin')));
+  assert.ok(!fs.existsSync(path.join(claudeSkills, 'pitt-other')));
 
   s.run('unlink');
   assert.ok(!fs.existsSync(path.join(claudeSkills, 'pitt')));
@@ -147,7 +170,7 @@ test('dsh host: skills, entry rule, hook bridge mount; idempotent; unlink restor
   s.run('link', '--host', 'dsh', '--dsh-home', dsh);
   s.run('link', '--host', 'dsh'); // remembered home, second run must not duplicate
   assert.ok(fs.lstatSync(path.join(dsh, 'skills', 'pitt')).isSymbolicLink());
-  assert.ok(fs.lstatSync(path.join(dsh, 'skills', 'pitt-demo')).isSymbolicLink());
+  assert.ok(!fs.existsSync(path.join(dsh, 'skills', 'pitt-demo')));
   assert.match(fs.readFileSync(path.join(dsh, 'AGENTS.md'), 'utf8'), /# local rules[\s\S]*<!-- pitt:begin -->/);
   const yml = fs.readFileSync(path.join(dsh, 'cordis.patch.yml'), 'utf8');
   assert.ok(yml.startsWith(patch));
@@ -219,4 +242,28 @@ test('domain graph: uses → upstream table, seen --from suggests lift, lift mov
   assert.match(doc, /❌ pitt-ios: upstream cycle/);
   s.run('uses', 'ios', ''); // clear
   assert.equal(json('ios').uses, undefined);
+});
+
+test('hub: description stays under the Agent Skills cap; many domains split into groups', () => {
+  const s = sandbox();
+  s.run('init', '--lang', 'en');
+  for (let i = 0; i < 45; i++) {
+    s.run('new', `d${i}`, '--desc', `Domain number ${i} with a fairly long description of what it covers`);
+    const pj = path.join(s.pitt, 'domains', `pitt-d${i}`, 'pitt.json');
+    const m = JSON.parse(fs.readFileSync(pj, 'utf8')); m.group = i % 2 ? 'platform' : 'industry';
+    fs.writeFileSync(pj, JSON.stringify(m));
+  }
+  s.run('reindex');
+  const hubDir = path.join(s.pitt, 'runtime', 'core', 'pitt');
+  const hub = fs.readFileSync(path.join(hubDir, 'SKILL.md'), 'utf8');
+  const desc = JSON.parse(hub.match(/^description: (".*")$/m)[1]);
+  assert.ok(desc.length <= 1024, `description ${desc.length}`);
+  assert.match(desc, /; \+\d+$/);
+  assert.match(hub, /\| platform \| .* \| `index\/platform.md` · 22 \|/);
+  assert.match(hub, /\| industry \| .* \| `index\/industry.md` · 23 \|/);
+  assert.doesNotMatch(hub, /\| pitt-d1 \|/);
+  assert.match(fs.readFileSync(path.join(hubDir, 'index', 'platform.md'), 'utf8'), /\| pitt-d1 \| Domain number 1 /);
+  // init refreshes the runtime and rebuilds the hub
+  s.run('init');
+  assert.ok(fs.existsSync(path.join(hubDir, 'index', 'platform.md')));
 });
