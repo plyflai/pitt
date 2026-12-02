@@ -267,3 +267,13 @@ test('hub: description stays under the Agent Skills cap; many domains split into
   s.run('init');
   assert.ok(fs.existsSync(path.join(hubDir, 'index', 'platform.md')));
 });
+
+test('reindex drops the legacy per-domain trigger sentence from descriptions', () => {
+  const s = sandbox();
+  s.run('init', '--lang', 'en');
+  s.run('new', 'old', '--desc', 'Old domain');
+  const f = path.join(s.pitt, 'domains', 'pitt-old', 'SKILL.md');
+  fs.writeFileSync(f, fs.readFileSync(f, 'utf8').replace('description: Old domain', 'description: Old domain. PITT experience pool (pitfalls, key paths, vertical facts) — read this catalog before working in this domain, when switching topic, when stuck, or before declaring done; follow the `pitt` protocol skill.'));
+  s.run('reindex', 'old');
+  assert.match(fs.readFileSync(f, 'utf8'), /^description: Old domain$/m);
+});

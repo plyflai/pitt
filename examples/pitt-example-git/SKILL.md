@@ -1,6 +1,6 @@
 ---
 name: pitt-example-git
-description: Example PITT domain about everyday git work. PITT experience pool (pitfalls, key paths, vertical facts) — read this catalog before working in this domain, when switching topic, when stuck, or before declaring done; follow the `pitt` protocol skill.
+description: Example PITT domain about everyday git work.
 ---
 
 # PITT · example-git

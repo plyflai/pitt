@@ -110,7 +110,7 @@ const L = {
     updated: (id, n, st) => `🧾 PITT 更新 · [${id}] seen=${n} · ${st}`,
     mechanizedMsg: (id, w) => `🔒 PITT 固化 · [${id}] → ${w}`,
     archivedMsg: (id) => `🗄️ PITT 归档 · [${id}]`,
-    receipt: '## 回执（行动前输出）\n\n多行输出，不要压成一行：\n\n```\n🕳️ PITT 查找 · pitt-<领域> › <主题>\n- 原因: 开工 / 转主题 / 卡住 / 交付前 / 用户说"又"\n- 也查了: pitt-<上游> › <主题>（有上游且问题落在平台/工具链层时）\n\n🧾 PITT 命中\n- [<id>] <目录行> → 本次: <这次怎么用>\n- 证据: <真机|实验室|推测> · <适用> · <N> 次\n```\n\n没有合适的行：`🕳️ PITT 未命中 · pitt-<领域> › <主题>` + `- 已看: <主题>`。被纠正 / 修好 / 验收通过时用 `pitt add`（记在当前领域）或 `pitt seen <坑所在领域> <id> --from <当前领域>` 记录并输出 `📝 PITT 记录`；命令提示 `⤴️ 可上提` 时照做。',
+    receipt: '## 回执（行动前输出）\n\n多行输出，不要压成一行：\n\n```\n🕳️ PITT 查找 · pitt-<领域> › <主题>\n- 原因: 开工 / 转主题 / 卡住 / 交付前 / 用户说"又"\n- 也查了: pitt-<上游> › <主题>（有上游且问题落在平台/工具链层时）\n\n🧾 PITT 命中\n- [<id>] <目录行> → 本次: <这次怎么用>\n- 证据: <真机|实验室|推测> · <坑文件 applies 字段原文> · 见过 <seen> 次\n```\n\n没有合适的行：`🕳️ PITT 未命中 · pitt-<领域> › <主题>` + `- 已看: <主题>`。被纠正 / 修好 / 验收通过时用 `pitt add`（记在当前领域）或 `pitt seen <坑所在领域> <id> --from <当前领域>` 记录并输出 `📝 PITT 记录`；命令提示 `⤴️ 可上提` 时照做。',
     upHead: '## 上游经验\n\n本领域建立在下面这些领域之上。问题落在平台、工具链、设备这一层时，也用同样的方法查它们的路由；上下冲突时本领域说了算。\n',
     upTableHead: '| 领域 | 管什么 | 路由 |\n| --- | --- | --- |',
     upVia: (v) => `（经 pitt-${v}）`,
@@ -144,7 +144,7 @@ const L = {
     updated: (id, n, st) => `🧾 PITT updated · [${id}] seen=${n} · ${st}`,
     mechanizedMsg: (id, w) => `🔒 PITT mechanized · [${id}] → ${w}`,
     archivedMsg: (id) => `🗄️ PITT archived · [${id}]`,
-    receipt: '## Receipt (print before acting)\n\nMulti-line, never squashed into one line:\n\n```\n🕳️ PITT lookup · pitt-<domain> › <topic>\n- why: task start / topic switch / stuck / before done / user said "again"\n- also: pitt-<upstream> › <topic> (when the problem sits at platform / toolchain level)\n\n🧾 PITT hit\n- [<id>] <catalog line> → now: <how it applies>\n- evidence: <device|lab|guess> · <applies> · <N> times\n```\n\nNothing fits: `🕳️ PITT miss · pitt-<domain> › <topic>` + `- looked at: <topics>`. When corrected / fixed / verified, record with `pitt add` (in the current domain) or `pitt seen <pit\'s domain> <id> --from <current domain>` and print `📝 PITT`; follow a `⤴️ liftable` hint.',
+    receipt: '## Receipt (print before acting)\n\nMulti-line, never squashed into one line:\n\n```\n🕳️ PITT lookup · pitt-<domain> › <topic>\n- why: task start / topic switch / stuck / before done / user said "again"\n- also: pitt-<upstream> › <topic> (when the problem sits at platform / toolchain level)\n\n🧾 PITT hit\n- [<id>] <catalog line> → now: <how it applies>\n- evidence: <device|lab|guess> · <applies text from the pit> · seen <seen> times\n```\n\nNothing fits: `🕳️ PITT miss · pitt-<domain> › <topic>` + `- looked at: <topics>`. When corrected / fixed / verified, record with `pitt add` (in the current domain) or `pitt seen <pit\'s domain> <id> --from <current domain>` and print `📝 PITT`; follow a `⤴️ liftable` hint.',
     upHead: '## Upstream\n\nThis domain builds on the domains below. When the problem sits at platform / toolchain / device level, look up their routers the same way; on conflict this domain wins.\n',
     upTableHead: '| Domain | Covers | Router |\n| --- | --- | --- |',
     upVia: (v) => `(via pitt-${v})`,
@@ -220,6 +220,7 @@ function effectiveStatus(d) {
 }
 
 const CATALOG_BEGIN = '<!-- pitt:catalog:begin -->';
+const LEGACY_DESC = /\. PITT experience pool \(pitfalls, key paths, vertical facts\) — read this catalog before working in this domain, when switching topic, when stuck, or before declaring done; follow the `pitt` protocol skill\./;
 const CATALOG_END = '<!-- pitt:catalog:end -->';
 
 const TOPIC_MAX = 40; // doctor warns past this; split the topic in pitt.json
@@ -335,7 +336,8 @@ export function reindex(dp) {
     }
   }
   const skill = path.join(dp, 'SKILL.md');
-  const src = read(skill);
+  // domains are reached through the pitt hub now; drop the old per-skill trigger sentence
+  const src = read(skill).replace(LEGACY_DESC, '');
   const block = `${CATALOG_BEGIN}\n${parts.join('\n').trimEnd()}\n${CATALOG_END}`;
   const next = src.includes(CATALOG_BEGIN)
     ? src.replace(new RegExp(`${CATALOG_BEGIN}[\\s\\S]*?${CATALOG_END}`), block)

@@ -1,6 +1,6 @@
 ---
 name: pitt-ios
-description: General iOS app development: Xcode, signing and certificates, real-device debugging, XCUITest automation. Applies to any iOS app (notes, games, tools, keyboards). PITT experience pool (pitfalls, key paths, vertical facts) — read this catalog before working in this domain, when switching topic, when stuck, or before declaring done; follow the `pitt` protocol skill.
+description: General iOS app development: Xcode, signing and certificates, real-device debugging, XCUITest automation. Applies to any iOS app (notes, games, tools, keyboards).
 ---
 
 # PITT · ios

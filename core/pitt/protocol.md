@@ -36,7 +36,7 @@ second time, or the user signals repetition) · before saying "done".
 
 🧾 PITT 命中
 - [<id>] <catalog line> → 本次: <how it applies right now>
-- 证据: <真机|实验室|推测> · <适用范围> · <seen> 次
+- 证据: <真机|实验室|推测> · <坑文件 applies 字段原文> · 见过 <seen> 次
 ```
 
 If nothing fits:
