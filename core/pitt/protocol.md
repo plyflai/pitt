@@ -43,8 +43,8 @@ second time, or the user signals repetition) · before saying "done".
 The **前提对照 / fit** line is required for every hit. Compare the pit's
 `applies` (and `not_for`, if any) with the current situation fact by fact: what
 object, which layer it is drawn / built in, how it is scaled or run, platform and
-version. Same word is not same thing — a "connecting rod" drawn in each key's
-foreground and one drawn into the stretched background are different objects.
+version. Same word is not same thing — a "sticky header" rendered inside each
+list cell and one pinned as an overlay above the list are different objects.
 If any material premise differs or is unknown, write `只当类比 / analogy only`,
 tell the user the pit came from a different setting, and verify before relying
 on it. Only `直接用 / apply` makes a `规则` binding.
@@ -104,18 +104,18 @@ Without the CLI, write `pits/<id>.md` from the template below and run
 `--applies` is required. Write the **material premises** — the structural facts
 the conclusion depends on — not a tag: what object, which layer / file it lives
 in, how it is sized or run, platform and version. Good
-`连杆画在每颗键自己的前景大图里（打字机）；iPhone 单手模式等比调高宽`;
-bad `iOS` or `连杆`. Leave out pixel values and one-off numbers, or nothing will
+`吸顶表头画在每个列表 cell 里，随 cell 一起布局；iPad 分屏拖动改宽`;
+bad `iOS` or `表头`. Leave out pixel values and one-off numbers, or nothing will
 ever match again. Write a body too (symptom · root cause · fix · don't); the CLI
 warns when it is empty.
 
-When a word in the domain names several different things (rod, base plate,
-bubble…), put the distinguishing feature into the catalog line
-(`打字机前景竖直连杆`, not just `连杆`).
+When a word in the domain names several different things (header, cache,
+session…), put the distinguishing feature into the catalog line
+(`cell 内吸顶表头`, not just `表头`).
 
 The catalog line describes **when it bites**, never the fix:
-good `iOS 按键背景图拉伸变形、边角发糊（[IMG] 九宫格不生效）`;
-bad `设置 SCALE=1,1,1,1,1`. When the user names an existing pit in their own
+good `Android 发布包装到手机上提示签名不一致、无法覆盖安装（Play 应用签名）`;
+bad `用 Play Console 里的上传密钥重新签名`. When the user names an existing pit in their own
 words ("应该是 X 那个问题"), add those words with `pitt seen --said` so the next
 lookup recognises them.
 

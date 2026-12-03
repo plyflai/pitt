@@ -322,22 +322,22 @@ test('adopt: promotion prints the scope check; approved rules land in a tagged b
 test('add requires --applies; distinguish records not_for on both catalog and siblings', () => {
   const s = sandbox();
   s.run('init', '--lang', 'zh');
-  s.run('new', 'skin', '--desc', 'Skin work', '--topics', '布局');
-  const r = spawnSync('node', [BIN, 'add', 'skin', '--topic', '布局', '--id', 'rods', '--line', '连杆端点脱开'], { env: { ...process.env, PITT_HOST_HOME: s.home, PITT_HOME: s.pitt } });
+  s.run('new', 'app', '--desc', 'App work', '--topics', '布局');
+  const r = spawnSync('node', [BIN, 'add', 'app', '--topic', '布局', '--id', 'cell-header', '--line', '表头错位'], { env: { ...process.env, PITT_HOST_HOME: s.home, PITT_HOME: s.pitt } });
   assert.notEqual(r.status, 0);
   assert.match(r.stderr.toString(), /--applies 必填/);
 
-  const o = s.run('add', 'skin', '--topic', '布局', '--id', 'rods', '--line', '打字机前景竖直连杆改高宽后端点脱开', '--applies', '连杆画在每颗键的前景大图里；iPhone 等比调高宽');
-  assert.match(o, /⚠️ \[rods\] 正文是空的/);
-  s.run('add', 'skin', '--topic', '布局', '--id', 'bg-rods', '--line', '剧场背景半圆字杆改高宽后变形', '--applies', '字杆画在整张背景里，背景按面板拉伸');
+  const o = s.run('add', 'app', '--topic', '布局', '--id', 'cell-header', '--line', 'cell 内吸顶表头在分屏改宽后错位', '--applies', '表头画在每个列表 cell 里；iPad 分屏改宽');
+  assert.match(o, /⚠️ \[cell-header\] 正文是空的/);
+  s.run('add', 'app', '--topic', '布局', '--id', 'overlay-header', '--line', '列表上方悬浮表头在分屏改宽后被遮住', '--applies', '表头作为浮层钉在列表上方，不随 cell 布局');
 
-  const d = s.run('distinguish', 'skin', 'rods', '--not-for', '连杆画在背景里的皮肤（剧场半圆字杆）', '--see', 'bg-rods');
-  assert.match(d, /🔀 PITT 区分 · \[rods\] 不适用于: 连杆画在背景里的皮肤/);
-  const pits = path.join(s.pitt, 'domains', 'pitt-skin', 'pits');
-  assert.match(fs.readFileSync(path.join(pits, 'rods.md'), 'utf8'), /not_for:[\s\S]*剧场半圆字杆[\s\S]*see:[\s\S]*bg-rods/);
-  assert.match(fs.readFileSync(path.join(pits, 'bg-rods.md'), 'utf8'), /see:[\s\S]*rods/);
-  const topics = path.join(s.pitt, 'domains', 'pitt-skin', 'topics');
+  const d = s.run('distinguish', 'app', 'cell-header', '--not-for', '表头是列表上方浮层的页面（悬浮表头）', '--see', 'overlay-header');
+  assert.match(d, /🔀 PITT 区分 · \[cell-header\] 不适用于: 表头是列表上方浮层的页面/);
+  const pits = path.join(s.pitt, 'domains', 'pitt-app', 'pits');
+  assert.match(fs.readFileSync(path.join(pits, 'cell-header.md'), 'utf8'), /not_for:[\s\S]*悬浮表头[\s\S]*see:[\s\S]*overlay-header/);
+  assert.match(fs.readFileSync(path.join(pits, 'overlay-header.md'), 'utf8'), /see:[\s\S]*cell-header/);
+  const topics = path.join(s.pitt, 'domains', 'pitt-app', 'topics');
   const cat = fs.readdirSync(topics).map((f) => fs.readFileSync(path.join(topics, f), 'utf8')).join('\n');
-  assert.match(cat, /\[rods\] 打字机前景竖直连杆改高宽后端点脱开 · 线索 · 推测 · 不适用: 连杆画在背景里的皮肤（剧场半圆字杆）/);
+  assert.match(cat, /\[cell-header\] cell 内吸顶表头在分屏改宽后错位 · 线索 · 推测 · 不适用: 表头是列表上方浮层的页面（悬浮表头）/);
   assert.match(cat, /前提对照: 相同/);
 });
