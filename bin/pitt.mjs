@@ -110,11 +110,15 @@ const L = {
     updated: (id, n, st) => `🧾 PITT 更新 · [${id}] seen=${n} · ${st}`,
     mechanizedMsg: (id, w) => `🔒 PITT 固化 · [${id}] → ${w}`,
     archivedMsg: (id) => `🗄️ PITT 归档 · [${id}]`,
+    notFor: '不适用',
+    needApplies: '--applies 必填：写这条经验成立的实质前提——对象是什么、画在哪一层/怎么实现、平台与版本。下次命中时要拿它和当时的情况对照。',
+    emptyBody: (id) => `⚠️ [${id}] 正文是空的：补上 症状 / 根因 / 修法 / 别做，否则下次只能看目录行猜。`,
+    distinguished: (id, nf, see) => `🔀 PITT 区分 · [${id}] 不适用于: ${nf}${see ? ` · 参见 [${see}]` : ''}`,
     adoptHint: (d, id) => `🧭 宏观判断 · [${id}]：只有它对整个项目、或你所有项目的每个任务都成立，并能写成一句常驻规则时，才问用户要不要写进项目或宿主的 AGENTS.md（pitt adopt ${d} ${id} --to project|hosts --rule "…"）。标准见 ${path.join(hubDir(), 'protocol.md')} 第 4 节；不够宏观就忽略这条提示。`,
     adopted: (id, files) => `📌 PITT 写入规则 · [${id}] → ${files.join('、')}`,
     adoptDeclined: (id) => `🧭 PITT 不升规则 · [${id}]（用户不要，以后不再问）`,
     rulesHead: '## PITT 常驻规则\n\n用户确认过、足够泛用的经验，从 PITT 升上来的。每行末尾是出处。',
-    receipt: '## 回执（行动前输出）\n\n多行输出，不要压成一行：\n\n```\n🕳️ PITT 查找 · pitt-<领域> › <主题>\n- 原因: 开工 / 转主题 / 卡住 / 交付前 / 用户说"又"\n- 也查了: pitt-<上游> › <主题>（有上游且问题落在平台/工具链层时）\n\n🧾 PITT 命中\n- [<id>] <目录行> → 本次: <这次怎么用>\n- 证据: <真机|实验室|推测> · <坑文件 applies 字段原文> · 见过 <seen> 次\n```\n\n没有合适的行：`🕳️ PITT 未命中 · pitt-<领域> › <主题>` + `- 已看: <主题>`。被纠正 / 修好 / 验收通过时用 `pitt add`（记在当前领域）或 `pitt seen <坑所在领域> <id> --from <当前领域>` 记录并输出 `📝 PITT 记录`；命令提示 `⤴️ 可上提` 时照做。',
+    receipt: '## 回执（行动前输出）\n\n多行输出，不要压成一行：\n\n```\n🕳️ PITT 查找 · pitt-<领域> › <主题>\n- 原因: 开工 / 转主题 / 卡住 / 交付前 / 用户说"又"\n- 也查了: pitt-<上游> › <主题>（有上游且问题落在平台/工具链层时）\n\n🧾 PITT 命中\n- [<id>] <目录行> → 本次: <这次怎么用>\n- 证据: <真机|实验室|推测> · <坑文件 applies 字段原文> · 见过 <seen> 次\n- 前提对照: 相同 <…> · 不同 <…> → 直接用 | 只当类比\n```\n\n没有合适的行：`🕳️ PITT 未命中 · pitt-<领域> › <主题>` + `- 已看: <主题>`。被纠正 / 修好 / 验收通过时用 `pitt add`（记在当前领域）或 `pitt seen <坑所在领域> <id> --from <当前领域>` 记录并输出 `📝 PITT 记录`；命令提示 `⤴️ 可上提` 时照做。',
     upHead: '## 上游经验\n\n本领域建立在下面这些领域之上。问题落在平台、工具链、设备这一层时，也用同样的方法查它们的路由；上下冲突时本领域说了算。\n',
     upTableHead: '| 领域 | 管什么 | 路由 |\n| --- | --- | --- |',
     upVia: (v) => `（经 pitt-${v}）`,
@@ -122,7 +126,7 @@ const L = {
     liftHint: (id, here, from, to) => `⤴️ 可上提 · [${id}] 记在 pitt-${here}，这次在 pitt-${from} 遇到 → 共同上游 pitt-${to}\n   pitt lift ${here} ${id} --to ${to}`,
     liftNoCommon: (id, here, from) => `⤴️ 可上提 · [${id}] 记在 pitt-${here}，这次在 pitt-${from} 遇到，但两者还没有共同上游\n   pitt new <平台> --desc "..." 后：pitt lift ${here} ${id} --to <平台> --also ${from}`,
     lifted: (id, from, to) => `⤴️ PITT 上提 · [${id}] pitt-${from} → pitt-${to}`,
-    topicHelp: '每行 = 一个坑：何时会踩（场景 + 症状）。按意思挑行，再打开 `../pits/<id>.md` 看修法。`规则` 必须遵守，`线索` 需验证，`已固化` 已修进代码/检查。',
+    topicHelp: '每行 = 一个坑：何时会踩（场景 + 症状）。按意思挑行，再打开 `../pits/<id>.md` 看修法。`规则` 在前提对得上时必须遵守，前提有实质不同就只当类比；`线索` 需验证，`已固化` 已修进代码/检查；`不适用` 列出已知对不上的情况。',
     block: (hub) => [
       '## PITT 经验池',
       `垂类/项目经验（踩过的坑、关键路径、领域事实）统一放在 \`pitt\` skill：\`${hub}\`（宿主没加载 skill 时直接读这个路径）。它不是生产 skill，不要把经验写进生产 skill。`,
@@ -148,11 +152,15 @@ const L = {
     updated: (id, n, st) => `🧾 PITT updated · [${id}] seen=${n} · ${st}`,
     mechanizedMsg: (id, w) => `🔒 PITT mechanized · [${id}] → ${w}`,
     archivedMsg: (id) => `🗄️ PITT archived · [${id}]`,
+    notFor: 'not for',
+    needApplies: '--applies is required: the material preconditions this holds under — what the object is, how/where it is built, platform and version. The next hit is checked against it.',
+    emptyBody: (id) => `⚠️ [${id}] has an empty body: fill in Symptom / Root cause / Fix / Don't, or the next agent can only guess from the catalog line.`,
+    distinguished: (id, nf, see) => `🔀 PITT distinguished · [${id}] not for: ${nf}${see ? ` · see [${see}]` : ''}`,
     adoptHint: (d, id) => `🧭 Scope check · [${id}]: only if it holds for every task in the whole project, or in all of the user's projects, and fits one standing sentence, ask the user whether to write it into the project's or the hosts' AGENTS.md (pitt adopt ${d} ${id} --to project|hosts --rule "…"). Criteria: ${path.join(hubDir(), 'protocol.md')} §4. Otherwise ignore this hint.`,
     adopted: (id, files) => `📌 PITT rule written · [${id}] → ${files.join(', ')}`,
     adoptDeclined: (id) => `🧭 PITT not a standing rule · [${id}] (user declined; won't ask again)`,
     rulesHead: '## PITT standing rules\n\nExperience the user approved as broad enough to apply to every task, promoted from PITT. Each line ends with its source.',
-    receipt: '## Receipt (print before acting)\n\nMulti-line, never squashed into one line:\n\n```\n🕳️ PITT lookup · pitt-<domain> › <topic>\n- why: task start / topic switch / stuck / before done / user said "again"\n- also: pitt-<upstream> › <topic> (when the problem sits at platform / toolchain level)\n\n🧾 PITT hit\n- [<id>] <catalog line> → now: <how it applies>\n- evidence: <device|lab|guess> · <applies text from the pit> · seen <seen> times\n```\n\nNothing fits: `🕳️ PITT miss · pitt-<domain> › <topic>` + `- looked at: <topics>`. When corrected / fixed / verified, record with `pitt add` (in the current domain) or `pitt seen <pit\'s domain> <id> --from <current domain>` and print `📝 PITT`; follow a `⤴️ liftable` hint.',
+    receipt: '## Receipt (print before acting)\n\nMulti-line, never squashed into one line:\n\n```\n🕳️ PITT lookup · pitt-<domain> › <topic>\n- why: task start / topic switch / stuck / before done / user said "again"\n- also: pitt-<upstream> › <topic> (when the problem sits at platform / toolchain level)\n\n🧾 PITT hit\n- [<id>] <catalog line> → now: <how it applies>\n- evidence: <device|lab|guess> · <applies text from the pit> · seen <seen> times\n- fit: same <…> · different <…> → apply | analogy only\n```\n\nNothing fits: `🕳️ PITT miss · pitt-<domain> › <topic>` + `- looked at: <topics>`. When corrected / fixed / verified, record with `pitt add` (in the current domain) or `pitt seen <pit\'s domain> <id> --from <current domain>` and print `📝 PITT`; follow a `⤴️ liftable` hint.',
     upHead: '## Upstream\n\nThis domain builds on the domains below. When the problem sits at platform / toolchain / device level, look up their routers the same way; on conflict this domain wins.\n',
     upTableHead: '| Domain | Covers | Router |\n| --- | --- | --- |',
     upVia: (v) => `(via pitt-${v})`,
@@ -160,7 +168,7 @@ const L = {
     liftHint: (id, here, from, to) => `⤴️ liftable · [${id}] lives in pitt-${here}, hit again in pitt-${from} → common upstream pitt-${to}\n   pitt lift ${here} ${id} --to ${to}`,
     liftNoCommon: (id, here, from) => `⤴️ liftable · [${id}] lives in pitt-${here}, hit again in pitt-${from}; they share no upstream yet\n   pitt new <platform> --desc "..." then: pitt lift ${here} ${id} --to <platform> --also ${from}`,
     lifted: (id, from, to) => `⤴️ PITT lifted · [${id}] pitt-${from} → pitt-${to}`,
-    topicHelp: 'One line = one pit: when it bites (scene + symptom). Pick lines by meaning, then open `../pits/<id>.md` for the fix. `rule` is binding, `clue` needs verification, `mechanized` is enforced in code/checks.',
+    topicHelp: 'One line = one pit: when it bites (scene + symptom). Pick lines by meaning, then open `../pits/<id>.md` for the fix. `rule` is binding when its preconditions match, analogy only when they differ materially; `clue` needs verification, `mechanized` is enforced in code/checks; `not for` lists known mismatches.',
     block: (hub) => [
       '## PITT experience pool',
       `Vertical / project experience (pitfalls, key paths, domain facts) lives in the \`pitt\` skill: \`${hub}\` (read that path directly if the host did not load the skill). It is not a production skill; never store experience inside production skills.`,
@@ -313,7 +321,8 @@ function catalogLine(d) {
   if (st === 'mechanized') return `- [${d.id}] ${d.line} · ${t.mechanized} → ${d.mechanism || '?'}`;
   const ev = t[d.evidence] || d.evidence || t.guess;
   const n = Number(d.seen || 1);
-  return `- [${d.id}] ${d.line} · ${t[st]} · ${ev}${n > 1 ? ` · ×${n}` : ''}`;
+  const nf = [].concat(d.not_for || []).filter(Boolean);
+  return `- [${d.id}] ${d.line} · ${t[st]} · ${ev}${n > 1 ? ` · ×${n}` : ''}${nf.length ? ` · ${t.notFor}: ${nf.join('；')}` : ''}`;
 }
 export function reindex(dp) {
   const meta = domainMeta(dp); const t = T();
@@ -571,15 +580,17 @@ cmds.add = ({ pos, opt }) => {
   ensureInit();
   const dp = requireDomain(pos[0]);
   const line = one(opt.line); const topic = opt.topic ? resolveTopic(dp, one(opt.topic)) : '';
-  if (!line || !topic) die('usage: pitt add <domain> --topic <t> --line "<scene + symptom>" [--id] [--evidence guess|lab|device] [--applies] [--said]... [--source]... [--body-file f | --body "md"]');
+  if (!line || !topic) die('usage: pitt add <domain> --topic <t> --line "<scene + symptom>" --applies "<preconditions>" [--id] [--evidence guess|lab|device] [--said]... [--source]... [--body-file f | --body "md"]');
   const id = slug(one(opt.id) || '') || makeId(line, topic);
   const file = path.join(dp, 'pits', `${id}.md`);
   if (exists(file)) die(`pit exists: ${id} (use: pitt seen ${normDomain(pos[0])} ${id})`);
   const evidence = one(opt.evidence) || 'guess';
   if (!['guess', 'lab', 'device'].includes(evidence)) die('--evidence must be guess|lab|device');
+  if (!(one(opt.applies) || '').trim()) die(T().needApplies);
   let body = one(opt.body) || '';
   if (opt['body-file']) body = read(path.resolve(one(opt['body-file'])));
-  if (!body.trim()) body = read(path.join(runtimeDir(), 'templates', 'pit.md')) || '## 症状\n\n## 根因\n\n## 修法\n\n## 别做\n';
+  const emptyBody = !body.trim();
+  if (emptyBody) body = read(path.join(runtimeDir(), 'templates', 'pit.md')) || '## 症状\n\n## 根因\n\n## 修法\n\n## 别做\n';
   const data = { id, topic, line, status: 'clue', evidence, applies: one(opt.applies), seen: 1, created: today(), updated: today(), said: many(opt.said), sources: many(opt.source) };
   data.status = effectiveStatus(data);
   write(file, stringifyFrontmatter(data, body.endsWith('\n') ? body : body + '\n'));
@@ -589,6 +600,7 @@ cmds.add = ({ pos, opt }) => {
   commit(`pitt-${normDomain(pos[0])}: add ${id}`);
   const t = T();
   out(t.recorded(t[data.status], id, normDomain(pos[0]), topic));
+  if (emptyBody) out(t.emptyBody(id));
 };
 
 function mutatePit(dpArg, id, fn) {
@@ -691,6 +703,20 @@ cmds.mechanize = ({ pos, opt }) => {
   mutatePit(d, id, (data) => { data.status = 'mechanized'; data.mechanism = where; });
   commit(`pitt-${normDomain(d)}: mechanize ${id}`);
   out(T().mechanizedMsg(id, where));
+};
+
+// ---------- distinguish: a hit whose preconditions turned out not to match ----------
+cmds.distinguish = ({ pos, opt }) => {
+  ensureInit();
+  const [d, id] = pos; const nf = one(opt['not-for']); const see = one(opt.see);
+  if (!id || !nf) die('usage: pitt distinguish <domain> <id> --not-for "<the situation it does not fit>" [--see <sibling pit id>]');
+  const r = mutatePit(d, id, (data) => {
+    data.not_for = [...new Set([...[].concat(data.not_for || []), nf])];
+    if (see) data.see = [...new Set([...[].concat(data.see || []), see])];
+  });
+  if (see) { try { mutatePit(d, see, (data) => { data.see = [...new Set([...[].concat(data.see || []), id])]; }); } catch { /* sibling may live elsewhere */ } }
+  commit(`pitt-${r.domain}: distinguish ${id}`);
+  out(T().distinguished(id, nf, see));
 };
 
 // ---------- adopt: a pit broad enough to become a standing rule in AGENTS.md ----------
@@ -858,6 +884,11 @@ cmds.doctor = () => {
       const lines = (read(path.join(td, f)).match(/^- \[/gm) || []).length;
       say(lines <= TOPIC_MAX, `${n}/topics/${f}: ${lines} lines${lines > TOPIC_MAX ? ' — split this topic in pitt.json' : ''}`);
     }
+    const live = loadPits(dp).filter((p) => effectiveStatus(p.data) !== 'archived');
+    const noApplies = live.filter((p) => !String(p.data.applies || '').trim()).map((p) => p.data.id);
+    if (noApplies.length) out(`⚠️ ${n}: no applies (premises), so hits can't be checked — ${noApplies.join(', ')}`);
+    const noBody = live.filter((p) => !p.body.replace(/^#+.*$/gm, '').trim()).map((p) => p.data.id);
+    if (noBody.length) out(`⚠️ ${n}: empty body — ${noBody.join(', ')}`);
   }
   process.exit(bad ? 1 : 0);
 };
@@ -921,12 +952,13 @@ cmds.help = () => out(`pitt ${VERSION} — portable pitfall & domain-experience 
                     [--pin a,b] [--unpin a,b]   also mount a domain as its own skill
                     [--hooks]   turn hooks back on for a host linked with --no-hooks
   pitt unlink [--host ...]
-  pitt add <domain> --topic T --line "scene + symptom" [--id] [--evidence guess|lab|device]
-                    [--applies] [--said "user words"]... [--source host:session]... [--body-file f]
+  pitt add <domain> --topic T --line "scene + symptom" --applies "preconditions" [--id]
+                    [--evidence guess|lab|device] [--said "user words"]... [--source host:session]... [--body-file f]
   pitt seen <domain> <id> [--from <current domain>] [--said] [--source] [--evidence]
                     (clue → rule at 2; hit from another domain → suggests a lift)
   pitt lift <domain> <id> --to <upstream> [--topic T] [--also <domain>]   move a pit up the graph
   pitt mechanize <domain> <id> --where "engine/lint/test"
+  pitt distinguish <domain> <id> --not-for "..." [--see <sibling id>]   a hit that did not fit
   pitt adopt <domain> <id> --to project|hosts|<host>|<file> --rule "..."   after the user approved
   pitt adopt <domain> <id> --declined                                      user said no; never ask again
   pitt archive <domain> <id> --why "..."

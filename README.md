@@ -21,6 +21,7 @@ DeepSeek Harness — reads the same pool.
 🧾 PITT hit
 - [ios-xcuitest-automation-timeout] UI automation on a real iPhone won't start … → now: exact match
 - evidence: device · real-device XCUITest, any iOS app · 4 times
+- fit: same real-device XCUITest · different nothing material → apply
 
 It's not a locked screen. xcodebuild was started without DYLD_LIBRARY_PATH, so the
 test runner authenticates under its own identity instead of Xcode's …
@@ -113,6 +114,7 @@ You don't run PITT by hand. The protocol tells the agent when to look and when t
 | you correct it, a fix lands after two failures, a real device or screenshot confirms a fix | `pitt add` → `📝 recorded` |
 | the same pit shows up again | `pitt seen` → at the second sighting `⬆️ clue → rule` |
 | a pit was hit from a domain that doesn't build on it | `⤴️ liftable` → `pitt lift` moves it up |
+| a hit looked right but its premises didn't match | `🔀 distinguished` → `pitt distinguish` writes "not for …" next to it |
 | the fix now lives in an engine, lint or test | `pitt mechanize` → the catalog keeps a pointer |
 | a proven pit holds for every task in the project, or in every project | `🧭` asks you first; on yes, `pitt adopt` writes one line into the project's or the hosts' `AGENTS.md` |
 
@@ -163,6 +165,12 @@ sources: [claude:1a2b3c4d]
 Evidence is never rounded up: a correction the agent did not reproduce is `guess`. Rules come from
 recurrence or a real device, not from one confident sentence.
 
+Same word is not same thing. `applies` is required and holds the **material premises** — what the
+object is, which layer it lives in, how it is sized or run, platform and version. Every hit prints a
+`fit:` line comparing those premises with the current case; if anything material differs, the pit
+is used as an analogy only, never as a rule. When a pit turns out not to fit something it looked
+like, `pitt distinguish` records `not_for` so the next agent sees the boundary in the catalog.
+
 ## Horizontal and vertical: the domain graph
 
 Experience lives at different widths. "UI automation on a real iPhone times out" bites every iOS
@@ -193,10 +201,11 @@ pitt uses <domain> [a,b]                show / set what a domain builds on
 pitt link [--host claude,codex,qoder,qoder-cn,dsh] [--no-hooks] [--dsh-home dir]
           [--pin a,b] [--unpin a,b]     also mount a domain as its own skill
 pitt unlink [--host ...]
-pitt add <domain> --topic T --line "scene + symptom" [--id] [--evidence guess|lab|device]
-         [--applies] [--said "user words"]... [--source host:session]... [--body-file f]
+pitt add <domain> --topic T --line "scene + symptom" --applies "material premises"
+         [--id] [--evidence guess|lab|device] [--said "user words"]... [--source host:session]... [--body-file f]
 pitt seen <domain> <id> [--from <current domain>] [--said] [--source] [--evidence]
 pitt lift <domain> <id> --to <upstream> [--topic T] [--also <domain>]
+pitt distinguish <domain> <id> --not-for "..." [--see <sibling>]
 pitt mechanize <domain> <id> --where "lint.py:rule"
 pitt adopt <domain> <id> --to project|hosts --rule "..."   only after you said yes
 pitt adopt <domain> <id> --declined                        never offer this pit again

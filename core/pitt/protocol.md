@@ -37,7 +37,27 @@ second time, or the user signals repetition) · before saying "done".
 🧾 PITT 命中
 - [<id>] <catalog line> → 本次: <how it applies right now>
 - 证据: <真机|实验室|推测> · <坑文件 applies 字段原文> · 见过 <seen> 次
+- 前提对照: 相同 <…> · 不同 <…> → 直接用 | 只当类比
 ```
+
+The **前提对照 / fit** line is required for every hit. Compare the pit's
+`applies` (and `not_for`, if any) with the current situation fact by fact: what
+object, which layer it is drawn / built in, how it is scaled or run, platform and
+version. Same word is not same thing — a "connecting rod" drawn in each key's
+foreground and one drawn into the stretched background are different objects.
+If any material premise differs or is unknown, write `只当类比 / analogy only`,
+tell the user the pit came from a different setting, and verify before relying
+on it. Only `直接用 / apply` makes a `规则` binding.
+
+When you conclude a pit does **not** fit a situation it looked like, record the
+distinction so the next agent sees it:
+
+```
+pitt distinguish <domain> <id> --not-for "<the differing situation>" [--see <sibling-id>]
+```
+
+If the new situation is itself a pitfall, `pitt add` it as a sibling and pass
+`--see` so the two point at each other.
 
 If nothing fits:
 
@@ -80,6 +100,18 @@ round up — promotion to `规则` should come from recurrence (`pitt seen`).
 
 Without the CLI, write `pits/<id>.md` from the template below and run
 `pitt reindex <domain>` later (or add the catalog line by hand).
+
+`--applies` is required. Write the **material premises** — the structural facts
+the conclusion depends on — not a tag: what object, which layer / file it lives
+in, how it is sized or run, platform and version. Good
+`连杆画在每颗键自己的前景大图里（打字机）；iPhone 单手模式等比调高宽`;
+bad `iOS` or `连杆`. Leave out pixel values and one-off numbers, or nothing will
+ever match again. Write a body too (symptom · root cause · fix · don't); the CLI
+warns when it is empty.
+
+When a word in the domain names several different things (rod, base plate,
+bubble…), put the distinguishing feature into the catalog line
+(`打字机前景竖直连杆`, not just `连杆`).
 
 The catalog line describes **when it bites**, never the fix:
 good `iOS 按键背景图拉伸变形、边角发糊（[IMG] 九宫格不生效）`;

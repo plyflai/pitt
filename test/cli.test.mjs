@@ -33,7 +33,7 @@ test('init → new → add → catalog → seen promotes → link/unlink', () =>
   const skill = path.join(s.pitt, 'domains', 'pitt-demo-skin', 'SKILL.md');
   assert.match(fs.readFileSync(skill, 'utf8'), /name: pitt-demo-skin/);
 
-  const o = s.run('add', 'demo-skin', '--topic', '布局', '--id', 'img-nine-slice', '--line', 'iOS 按键背景图拉伸变形: 边角发糊', '--said', '边上糊了', '--source', 'claude:abc');
+  const o = s.run('add', 'demo-skin', '--applies', 'test scope', '--topic', '布局', '--id', 'img-nine-slice', '--line', 'iOS 按键背景图拉伸变形: 边角发糊', '--said', '边上糊了', '--source', 'claude:abc');
   assert.match(o, /📝 PITT 记录 · 新线索 \[img-nine-slice\]/);
   // SKILL.md is a router only: no pit lines, one row per topic pointing at topics/*.md
   const router = fs.readFileSync(skill, 'utf8');
@@ -56,13 +56,13 @@ test('init → new → add → catalog → seen promotes → link/unlink', () =>
   assert.match(cat, /· 规则 · 推测 · ×2/);
   assert.match(fs.readFileSync(skill, 'utf8'), /· 1 条 · 1 条规则 \|/);
 
-  s.run('add', 'demo-skin', '--topic', '字体', '--id', 'font-pt', '--line', 'iOS 字号比设计稿大三倍', '--evidence', 'device');
+  s.run('add', 'demo-skin', '--applies', 'test scope', '--topic', '字体', '--id', 'font-pt', '--line', 'iOS 字号比设计稿大三倍', '--evidence', 'device');
   // --topic also accepts a topic's slug (the topics/<slug>.md name agents see)
   const pj = path.join(s.pitt, 'domains', 'pitt-demo-skin', 'pitt.json');
   const meta = JSON.parse(fs.readFileSync(pj, 'utf8'));
   meta.topics = meta.topics.map((t) => (t === '字体' || t.name === '字体' ? { name: '字体', slug: 'text' } : t));
   fs.writeFileSync(pj, JSON.stringify(meta));
-  s.run('add', 'demo-skin', '--topic', 'text', '--id', 'font-by-slug', '--line', 'Android 字体图标偏上');
+  s.run('add', 'demo-skin', '--applies', 'test scope', '--topic', 'text', '--id', 'font-by-slug', '--line', 'Android 字体图标偏上');
   assert.match(fs.readFileSync(path.join(s.pitt, 'domains', 'pitt-demo-skin', 'pits', 'font-by-slug.md'), 'utf8'), /^topic: 字体$/m);
   assert.ok(!JSON.parse(fs.readFileSync(pj, 'utf8')).topics.includes('text'));
   assert.match(fs.readFileSync(topicFile('字体'), 'utf8'), /\[font-pt\] iOS 字号比设计稿大三倍 · 规则 · 真机/);
@@ -151,7 +151,7 @@ test('router: topic objects with slug/when, stale topic files removed', () => {
   assert.ok(fs.readFileSync(path.join(dp, 'topics', 'layout.md'), 'utf8').includes('[p5] case 5'));
   assert.ok(!fs.existsSync(path.join(dp, 'topics', 'stale.md')));
   // add into an object topic must not create a duplicate topic
-  s.run('add', 'big', '--topic', '布局', '--id', 'new-one', '--line', 'a brand new layout case');
+  s.run('add', 'big', '--applies', 'test scope', '--topic', '布局', '--id', 'new-one', '--line', 'a brand new layout case');
   const meta = JSON.parse(fs.readFileSync(path.join(dp, 'pitt.json'), 'utf8'));
   assert.equal(meta.topics.length, 2);
   assert.equal(fs.readdirSync(path.join(dp, 'topics')).length, 2);
@@ -205,7 +205,7 @@ test('domain graph: uses → upstream table, seen --from suggests lift, lift mov
   assert.doesNotMatch(fs.readFileSync(path.join(D('notes'), 'SKILL.md'), 'utf8'), /上游经验/);
   assert.match(s.run('uses', 'skin'), /pitt-skin → pitt-ios-keyboard, pitt-ios \(via pitt-ios-keyboard\)/);
 
-  s.run('add', 'skin', '--topic', '环境', '--id', 'kb-77mb', '--line', 'keyboard crashes after typing a long sentence');
+  s.run('add', 'skin', '--applies', 'test scope', '--topic', '环境', '--id', 'kb-77mb', '--line', 'keyboard crashes after typing a long sentence');
   // hit from a sibling that shares an upstream → suggest that upstream
   let o = s.run('seen', 'skin', 'kb-77mb', '--from', 'other-ime');
   assert.match(o, /⬆️ PITT 晋升/);
@@ -231,7 +231,7 @@ test('domain graph: uses → upstream table, seen --from suggests lift, lift mov
   assert.doesNotMatch(o, /⤴️/);
 
   // lift into a new platform domain with --also wires both domains to it
-  s.run('add', 'notes', '--topic', '真机', '--id', 'xcuitest-timeout', '--line', 'UI automation on a real iPhone times out');
+  s.run('add', 'notes', '--applies', 'test scope', '--topic', '真机', '--id', 'xcuitest-timeout', '--line', 'UI automation on a real iPhone times out');
   s.run('lift', 'notes', 'xcuitest-timeout', '--to', 'ios', '--also', 'skin');
   assert.deepEqual(json('notes').uses, ['ios']);
   assert.deepEqual(json('skin').uses, ['ios-keyboard']); // reaches ios through ios-keyboard already
@@ -283,7 +283,7 @@ test('adopt: promotion prints the scope check; approved rules land in a tagged b
   s.run('init', '--lang', 'en');
   s.run('new', 'box', '--desc', 'Box', '--topics', 'env');
   s.run('link', '--host', 'claude,codex', '--no-hooks');
-  s.run('add', 'box', '--topic', 'env', '--id', 'nice-heavy-jobs', '--line', 'local proxy stalls while a heavy build runs');
+  s.run('add', 'box', '--applies', 'test scope', '--topic', 'env', '--id', 'nice-heavy-jobs', '--line', 'local proxy stalls while a heavy build runs');
   const o = s.run('seen', 'box', 'nice-heavy-jobs');
   assert.match(o, /⬆️ PITT promoted/);
   assert.match(o, /🧭 Scope check · \[nice-heavy-jobs\].*pitt adopt box nice-heavy-jobs/);
@@ -312,9 +312,32 @@ test('adopt: promotion prints the scope check; approved rules land in a tagged b
   s.run('link', '--host', 'claude', '--no-hooks');
   assert.match(fs.readFileSync(path.join(s.home, '.claude', 'CLAUDE.md'), 'utf8'), /pitt-box\/nice-heavy-jobs/);
 
-  s.run('add', 'box', '--topic', 'env', '--id', 'narrow-one', '--line', 'one screen flickers');
+  s.run('add', 'box', '--applies', 'test scope', '--topic', 'env', '--id', 'narrow-one', '--line', 'one screen flickers');
   s.run('adopt', 'box', 'narrow-one', '--declined');
   const o2 = s.run('seen', 'box', 'narrow-one');
   assert.match(o2, /⬆️/);
   assert.doesNotMatch(o2, /🧭/, 'declined pits are not offered again');
+});
+
+test('add requires --applies; distinguish records not_for on both catalog and siblings', () => {
+  const s = sandbox();
+  s.run('init', '--lang', 'zh');
+  s.run('new', 'skin', '--desc', 'Skin work', '--topics', '布局');
+  const r = spawnSync('node', [BIN, 'add', 'skin', '--topic', '布局', '--id', 'rods', '--line', '连杆端点脱开'], { env: { ...process.env, PITT_HOST_HOME: s.home, PITT_HOME: s.pitt } });
+  assert.notEqual(r.status, 0);
+  assert.match(r.stderr.toString(), /--applies 必填/);
+
+  const o = s.run('add', 'skin', '--topic', '布局', '--id', 'rods', '--line', '打字机前景竖直连杆改高宽后端点脱开', '--applies', '连杆画在每颗键的前景大图里；iPhone 等比调高宽');
+  assert.match(o, /⚠️ \[rods\] 正文是空的/);
+  s.run('add', 'skin', '--topic', '布局', '--id', 'bg-rods', '--line', '剧场背景半圆字杆改高宽后变形', '--applies', '字杆画在整张背景里，背景按面板拉伸');
+
+  const d = s.run('distinguish', 'skin', 'rods', '--not-for', '连杆画在背景里的皮肤（剧场半圆字杆）', '--see', 'bg-rods');
+  assert.match(d, /🔀 PITT 区分 · \[rods\] 不适用于: 连杆画在背景里的皮肤/);
+  const pits = path.join(s.pitt, 'domains', 'pitt-skin', 'pits');
+  assert.match(fs.readFileSync(path.join(pits, 'rods.md'), 'utf8'), /not_for:[\s\S]*剧场半圆字杆[\s\S]*see:[\s\S]*bg-rods/);
+  assert.match(fs.readFileSync(path.join(pits, 'bg-rods.md'), 'utf8'), /see:[\s\S]*rods/);
+  const topics = path.join(s.pitt, 'domains', 'pitt-skin', 'topics');
+  const cat = fs.readdirSync(topics).map((f) => fs.readFileSync(path.join(topics, f), 'utf8')).join('\n');
+  assert.match(cat, /\[rods\] 打字机前景竖直连杆改高宽后端点脱开 · 线索 · 推测 · 不适用: 连杆画在背景里的皮肤（剧场半圆字杆）/);
+  assert.match(cat, /前提对照: 相同/);
 });

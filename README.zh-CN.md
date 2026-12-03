@@ -18,6 +18,7 @@
 🧾 PITT 命中
 - [ios-xcuitest-automation-timeout] iPhone 真机 UI 自动化起不来 … → 本次: 直接对上
 - 证据: 真机 · 任何 iOS App 的真机 XCUITest · 4 次
+- 前提对照: 相同 真机 XCUITest · 不同 无实质差异 → 直接用
 
 不是锁屏。xcodebuild 启动时没带 DYLD_LIBRARY_PATH，测试程序是用自己的身份
 去认证的，不是用 Xcode 的身份 …
@@ -102,6 +103,7 @@ pitt reindex && pitt link
 | 你纠正了它、失败两次后修好、真机或截图确认修好 | `pitt add` → `📝 记录` |
 | 同一个坑又出现 | `pitt seen` → 第二次时 `⬆️ 线索 → 规则` |
 | 坑在一个不以它为上游的领域里被遇到 | `⤴️ 可上提` → `pitt lift` 把它往上搬 |
+| 命中的坑看着像，前提却对不上 | `🔀 区分` → `pitt distinguish` 在目录行旁记下“不适用: …” |
 | 修法已经写进引擎、lint 或测试 | `pitt mechanize` → 目录里只留一行指针 |
 | 一条已证实的坑对整个项目、或所有项目的每个任务都成立 | 先用 `🧭` 问你；你同意后，`pitt adopt` 把一句话写进项目或宿主的 `AGENTS.md` |
 
@@ -144,6 +146,8 @@ sources: [claude:1a2b3c4d]
 
 证据等级不许往高标：Agent 没有亲自复现的纠正，一律记成 `guess`。规则来自复现或真机，不来自一句说得很肯定的话。
 
+同一个词不等于同一件事。`applies` 必填，写这条经验成立的**实质前提**：对象是什么、在哪一层、怎么缩放或运行、平台与版本。每次命中都要输出一行“前提对照”，把这些前提和当前情况逐条比；只要有实质不同，这条只当类比，不当规则。发现某条坑看着像、其实不适用时，`pitt distinguish` 记下 `not_for`，下一个 Agent 在目录里就能看到边界。
+
 ## 横向与纵向：领域依赖图
 
 经验的适用范围有宽有窄。“iPhone 真机 UI 自动化超时”是所有 iOS App 都会踩的；“键盘扩展超过约 77MB 就闪退”是所有 iOS 键盘都会踩的；“皮肤的候选栏不跟随暗夜模式”只有一个产品会踩。所以领域连成一张图：
@@ -167,10 +171,11 @@ pitt uses <domain> [a,b]                查看 / 设置这个领域的上游
 pitt link [--host claude,codex,qoder,qoder-cn,dsh] [--no-hooks] [--dsh-home dir]
           [--pin a,b] [--unpin a,b]     把某个领域另外挂成独立 skill
 pitt unlink [--host ...]
-pitt add <domain> --topic T --line "场景 + 症状" [--id] [--evidence guess|lab|device]
-         [--applies] [--said "用户原话"]... [--source host:session]... [--body-file f]
+pitt add <domain> --topic T --line "场景 + 症状" --applies "实质前提"
+         [--id] [--evidence guess|lab|device] [--said "用户原话"]... [--source host:session]... [--body-file f]
 pitt seen <domain> <id> [--from <当前领域>] [--said] [--source] [--evidence]
 pitt lift <domain> <id> --to <上游> [--topic T] [--also <domain>]
+pitt distinguish <domain> <id> --not-for "..." [--see <兄弟坑>]
 pitt mechanize <domain> <id> --where "lint.py:rule"
 pitt adopt <domain> <id> --to project|hosts --rule "..."   只在你同意后
 pitt adopt <domain> <id> --declined                        以后不再问这条
